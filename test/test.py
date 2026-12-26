@@ -1,6 +1,11 @@
 """python3 test/test.py : teste dist/nexus-maison.js avec la maison fictive (Playwright)."""
 import pathlib, sys
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, Locator
+_click = Locator.click
+def click(self, **k):
+    # comme une personne : tourner la page jusqu'à l'élément avant d'appuyer
+    self.evaluate("e=>{let n=e;while(n){if(n.classList?.contains('body')){card.reveal(e);break}n=n.parentNode||n.host}}"); _click(self, **{'timeout': 5000, **k})
+Locator.click = click
 R = pathlib.Path(__file__).resolve().parent.parent; OUT = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else None
 HTML = '''<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width"><style>body{margin:0;--header-height:0px}</style>
 <script src=/m.js></script><script src=/i.js></script><script type=module>import "/n.js"; await boot(); window.ready=1</script>'''
@@ -31,20 +36,29 @@ with sync_playwright() as p:
     ok('accueil sans défilement en 1280x720', pg.evaluate('document.documentElement.scrollHeight') <= 720, pg.evaluate('document.documentElement.scrollHeight'))
     pages = pg.evaluate('views.map(v=>v.path)'); ok('3 étages, 10 pièces', sum(x.startswith('piece-') for x in pages) == 10 and sum(x.startswith('etage-') for x in pages) == 3)
     AUD = '''()=>{const o={small:[],btn:[],wide:document.documentElement.scrollWidth>innerWidth,ph:0};const w=(r)=>{for(const e of r.querySelectorAll('*')){if(e.shadowRoot)w(e.shadowRoot);const b=e.getBoundingClientRect();if(!b.width)continue;if([...e.childNodes].some(n=>n.nodeType==3&&n.data.trim())&&parseFloat(getComputedStyle(e).fontSize)<15)o.small.push(e.outerHTML.slice(0,80));if(['BUTTON','SELECT','SUMMARY'].includes(e.tagName)&&b.height<47.5)o.btn.push([b.height,e.outerHTML.slice(0,90)]);for(const n of e.childNodes)if(n.nodeType==3&&n.data.trim()&&e.closest('button')){for(const m of n.data.matchAll(/[\\p{L}]{3,12}/gu)){const g=document.createRange();g.setStart(n,m.index);g.setEnd(n,m.index+m[0].length);if(new Set([...g.getClientRects()].map(q=>Math.round(q.top))).size>1)o.btn.push(['mot coupé',m[0]])}}if(e.tagName=='BUTTON'&&e.scrollWidth>e.clientWidth+1)o.btn.push(['déborde',e.outerHTML.slice(0,120)])}};w(document);return o}'''
-    slow = 0
+    SCR = '''()=>{const c=card,R=c.shadowRoot,out=[],seen=new Set();const d=document.documentElement;if(d.scrollHeight>innerHeight+1)out.push('page '+d.scrollHeight+'>'+innerHeight);
+const all=(r)=>[...r.querySelectorAll('*')].flatMap(e=>[e,...(e.shadowRoot?all(e.shadowRoot):[])]);
+const b=R.querySelector('.body'),box=b.getBoundingClientRect();for(const e of all(R))if(['auto','scroll'].includes(getComputedStyle(e).overflowY)&&e.scrollHeight>e.clientHeight+1&&e.tagName!='SELECT')out.push('défile '+e.className);
+const m=R.querySelector('.menu'),mb=m.getBoundingClientRect();for(const e of m.querySelectorAll('button')){const q=e.getBoundingClientRect();if(q.height&&q.bottom>mb.bottom+1)out.push('menu coupé')}
+const els=all(b).filter(e=>['BUTTON','SELECT','INPUT','SUMMARY'].includes(e.tagName)||e.matches('section.p:not(.sec)'));
+for(let i=0;i<c.pages;i++){c.turn(i);for(const e of els){const q=e.getBoundingClientRect();if(!q.width){seen.add(e);continue}const x=q.left+q.width/2;if(x<box.left||x>box.right)continue;seen.add(e);if(q.top<box.top-2||q.bottom>box.bottom+2||q.left<box.left-2||q.right>box.right+2)out.push('coupé p'+(i+1)+' '+Math.round(q.bottom-box.bottom)+' '+e.outerHTML.slice(0,70))}}
+if(seen.size<els.length)out.push('jamais visible '+(els.length-seen.size));c.turn(0);return out.slice(0,4)}'''
+    slow = 0; count = {}
     for size in ((1280, 720), (390, 844), (320, 568), (360, 800), (844, 390), (600, 960), (768, 1024), (800, 1280), (1024, 600), (1280, 800), (1920, 1080), (2560, 1440), (3840, 2160)):
         pg.set_viewport_size({'width': size[0], 'height': size[1]})
         for x in (pages if size[0] in (1280, 390) else ['accueil', 'etages', 'etage-etage', 'piece-chambre', 'piece-entree', 'energie', 'securite', 'batteries', 'reglages']):
             go(x); a = pg.evaluate(AUD); ok(f'{size[0]}px {x}', not a['small'] and not a['btn'] and not a['wide'], a) if (a['small'] or a['btn'] or a['wide']) else None
+            z = pg.evaluate(SCR); ok(f'{size[0]}x{size[1]} {x} sans défilement', not z, z) if z else None
+            count.setdefault(size, []).append(pg.evaluate('card.pages'))
             slow = max(slow, pg.evaluate('(()=>{const t=performance.now();card.render();return performance.now()-t})()'))
             if x in ('accueil', 'piece-chambre', 'reglages'): shot(f'{size[0]}x{size[1]}-{x}')
             if x == 'accueil': ok(f'{size[0]}x{size[1]} : accès au menu et à l’accueil', pg.evaluate("[...card.shadowRoot.querySelectorAll('[data-go=accueil]')].some(b=>{const r=b.getBoundingClientRect();return r.width&&r.top>=0&&r.bottom<=innerHeight})"))
-    ok('toutes les pages : texte >= 15 px, boutons >= 48 px, rien ne déborde', bad == 0); ok('page construite en moins de 100 ms', slow < 100, slow)
+    ok('toutes les pages : texte >= 15 px, boutons >= 48 px, rien ne déborde', bad == 0); print('pages :', {f'{k[0]}x{k[1]}': v[:9] for k, v in count.items()}); ok('page construite en moins de 100 ms', slow < 100, slow)
     pg.set_viewport_size({'width': 1280, 'height': 720})
     for x in ('piece-chambre', 'etage-etage', 'etages', 'pieces', 'energie', 'securite', 'batteries', 'non-classes'): go(x); shot(x)
     # téléphone : barre du bas, menu, rotation
-    pg.set_viewport_size({'width': 390, 'height': 844}); go('piece-chambre'); pg.evaluate('scrollTo(0,99999)'); pg.wait_for_timeout(150)
-    ok('barre du bas et Retour visibles après défilement', pg.locator('.dock').bounding_box()['y'] > 700 and pg.locator('header').bounding_box()['y'] >= 0); shot('tel-bas')
+    pg.set_viewport_size({'width': 390, 'height': 844}); go('piece-chambre'); B('Page suivante').click(); ok('page suivante', pg.evaluate('card.pg') == 1)
+    ok('barre du bas et Retour toujours visibles', pg.locator('.dock').bounding_box()['y'] > 700 and pg.locator('header').bounding_box()['y'] >= 0); shot('tel-bas')
     B('Menu', exact=True).click(); shot('tel-menu'); pg.locator('.sheet').get_by_role('button', name='Sécurité').click(); wait(); ok('menu du téléphone', pg.url.endswith('/securite'))
     pg.set_viewport_size({'width': 844, 'height': 390}); wait(); ok('rotation', pg.evaluate("card.getAttribute('format')") == 'moyen' and pg.locator('.menu').is_visible() and not pg.locator('.dock').is_visible())
     pg.set_viewport_size({'width': 1280, 'height': 720}); wait()

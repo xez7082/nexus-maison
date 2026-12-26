@@ -1,5 +1,5 @@
 /*! Nexus Maison - stratégie de tableau de bord Home Assistant - licence MIT */
-const VERSION = '1.1.0';
+const VERSION = '1.2.0';
 const TYPE = 'nexus-maison';
 const FONTS = /*__FONTS__*/ {};
 
@@ -145,48 +145,65 @@ input[type=range]{width:100%;height:48px;margin:0;accent-color:var(--a);cursor:p
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:10px}
 `;
 const CARD_CSS = `
-:host{--z:1;--top:var(--header-height,56px);--vh:calc((100vh - var(--top))/var(--z));--hh:80px}
-@supports(height:100dvh){:host{--vh:calc((100dvh - var(--top))/var(--z))}}
-.nm{zoom:var(--z);min-height:var(--vh);display:flex}
-.menu{flex:0 0 206px;align-self:flex-start;position:sticky;top:calc(var(--top)/var(--z));height:var(--vh);overflow-y:auto;padding:16px;background:var(--p);border-right:1px solid var(--line)}
-.menu .t{font-size:25px;line-height:1.1}.menu .l{display:grid;gap:9px;margin-top:14px}
-.menu button{min-height:62px;display:flex;align-items:center;gap:12px;text-align:left;font-size:20px}
-.dock{display:none}.sheet{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}.sheet button{min-height:62px;display:flex;align-items:center;gap:10px;text-align:left}
-main{flex:1;padding:0 16px 16px;display:flex;flex-direction:column;gap:12px}
-header{display:flex;align-items:center;gap:10px;position:sticky;top:calc(var(--top)/var(--z));z-index:4;background:var(--bg);margin:0 -16px;padding:12px 16px 8px}header h1{flex:1;font-size:clamp(22px,3vw,32px)}header .clock{font-size:34px;white-space:nowrap}header button{min-height:60px;font-size:20px;padding:6px 18px}
-.cols{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start}.cols>.col{flex:1 1 290px}
-.home{display:flex;flex-wrap:wrap;gap:14px;flex:1}.home>.l{flex:1 1 240px}.home>.r{flex:3.4 1 540px}
+:host{--z:1;--vh:600px;overflow:hidden}
+.nm{zoom:var(--z);height:var(--vh);display:flex;overflow:hidden;position:relative}
+.menu{flex:0 0 206px;overflow:hidden;padding:14px 16px;background:var(--p);border-right:1px solid var(--line)}
+.menu .t{font-size:25px;line-height:1.1;height:56px;overflow:hidden}.menu .l{display:grid;gap:8px}
+.menu button{height:62px;display:flex;align-items:center;gap:12px;text-align:left;font-size:20px}.menu [hidden],.pager[hidden]{display:none!important}
+.dock{display:none}.sheet{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:8px}.sheet button{min-height:56px;display:flex;align-items:center;gap:8px;text-align:left}
+main{flex:1;padding:0 16px 14px;display:flex;flex-direction:column;gap:10px;position:relative}
+header{display:flex;align-items:center;gap:10px;padding-top:12px;min-height:72px}header button{min-height:60px;font-size:20px;padding:6px 18px;flex:none}header h1{flex:1;font-size:clamp(22px,3vw,32px);max-height:2.2em;overflow:hidden}header .clock{font-size:34px;white-space:nowrap}
+header .choix{display:none;flex:1;min-height:52px;font-size:20px}
+/* Les pages : le contenu coule en colonnes, on tourne les pages au lieu de défiler. */
+.body{flex:1;min-height:0;overflow:hidden;touch-action:pan-y pinch-zoom}.flow{height:100%;column-gap:14px}
+.flow>*{margin:0 0 10px}.flow h2,.flow h3{break-after:avoid;margin-bottom:8px}.flow section.p:not(.sec),.flow .line,.flow .row,.flow button,.flow .floor,.flow p{break-inside:avoid}.flow .floor{margin-bottom:12px}
+.flow .p{-webkit-box-decoration-break:clone;box-decoration-break:clone}.flow .full{width:100%;display:block;margin-bottom:10px}.flow .full.row{display:flex}
+.pager{display:flex;align-items:center;gap:8px;position:absolute;top:12px;right:16px}.pager button{width:72px;min-height:60px;font-size:24px;padding:0}.pager strong{min-width:64px;text-align:center;font-size:20px;white-space:nowrap}
+.pager button:not(:disabled){background:var(--a);color:var(--aink);border-color:var(--a)}
+:host([tourne]) header{padding-right:246px}
+.col{display:flex;flex-direction:column;gap:10px}
+.home{display:flex;flex-wrap:wrap;gap:14px}.home>*{margin:0}.home>.l{flex:1 1 240px}.home>.r{flex:3.4 1 540px}.home .p,.home h2{margin:0}
 .roof{height:40px;background:var(--roof);clip-path:polygon(9% 0,91% 0,100% 100%,0 100%)}
 .house{flex:1;display:flex;flex-direction:column;gap:8px;border:3px solid var(--roof);padding:8px}
-.floor{flex:1;display:flex;flex-wrap:wrap;gap:8px}.floor>.n{flex:0 1 132px;display:flex;flex-direction:column;justify-content:space-between;gap:6px}
+.floor{flex:1;display:flex;flex-wrap:wrap;gap:8px}.house .floor{margin:0!important}.floor>.n{flex:0 1 132px;display:flex;flex-direction:column;justify-content:space-between;gap:6px}.floor .n h2{margin:0}
 .floor .n button{padding:6px 4px}.rooms{flex:5 1 280px;display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:8px}
 .rooms>div{display:grid}.room{min-height:96px;text-align:left;display:flex;flex-direction:column;justify-content:space-between;gap:2px;padding:8px}
 .room b{font:700 25px/1.1 var(--hd)}.room span:last-child{font-weight:400}
 .sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}.sum>div{display:grid}.sum button{text-align:left;font-weight:400;padding:12px 16px;display:flex;flex-direction:column;justify-content:flex-start}.sum strong{font-size:21px;display:block;margin:4px 0}
+.sum .s{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.home[data-m=serre] .roof{height:20px}.home[data-m=serre] .grand{font-size:52px}.home[data-m=serre] .room{min-height:76px;padding:4px 8px}.home[data-m=serre] .p{padding:8px 12px!important}.home[data-m=serre] .col{gap:8px}.home[data-m=serre] .sum .s{-webkit-line-clamp:1}.home[data-m=serre] .sum button{padding:8px 14px}.home[data-m=serre] .line{min-height:48px}.home[data-m=serre] .house{gap:5px;padding:6px}
+.home[data-m=pages]{display:block}.home[data-m=pages] .col,.home[data-m=pages] .house,.home[data-m=pages] .plan{display:block!important}.home[data-m=pages] .roof{display:none}.home[data-m=pages] .house{border:0;padding:0}
+.home[data-m=pages] .col>*,.home[data-m=pages] .floor{margin:0 0 12px!important;break-inside:avoid}.home[data-m=pages] .sum{grid-template-columns:1fr}.home[data-m=pages] .grand{font-size:60px!important}.home[data-m=pages] .plan{break-inside:auto!important}.home[data-m=pages] .floor{border:2px solid var(--roof);border-radius:var(--r);padding:8px}
+.home[data-m=pages] .n{flex:1 1 100%;flex-direction:row;align-items:center}.home[data-m=pages] .n button{padding:6px 14px}.home[data-m=pages] .rooms{flex-basis:100%}.home[data-m=pages] .sum{break-inside:auto!important}.home[data-m=pages] .sum>div{break-inside:avoid}
 .warn{border:3px solid var(--lit)!important}
-.tabs{display:flex;flex-wrap:wrap;gap:8px}.tabs button{flex:1 1 150px;min-height:52px}
+.tabs{display:flex;gap:8px}.tabs button{flex:1 1 0;min-height:52px}
 .sw{width:124px;min-height:60px;flex:none}.bar{height:22px;border:2px solid var(--line);border-radius:6px;overflow:hidden;background:var(--bg)}.bar i{display:block;height:100%;background:var(--a)}
 .swatch{display:grid;grid-template-columns:repeat(auto-fit,minmax(58px,1fr));gap:8px}.swatch button{color:#111;padding:4px 0;min-height:52px;font-size:16px}
-summary{min-height:52px;display:flex;align-items:center;cursor:pointer;font-weight:700;text-decoration:underline}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);width:max-content;max-width:90%;background:#fff;color:#111;font-size:21px;font-weight:700;padding:16px 24px;border-radius:10px;z-index:9}
-.veil{position:fixed;inset:0;background:rgba(0,0,0,.8);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}.veil .p{width:540px;max-width:100%;padding:28px}
-.veil .ok button{flex:1 1 180px;min-height:68px;font-size:21px}.veil .p{max-height:92%;overflow:auto}
-.grand{font-size:80px}
+.veil{position:fixed;inset:0;background:rgba(0,0,0,.8);display:flex;align-items:center;justify-content:center;padding:12px;z-index:10}.veil .p{width:640px;max-width:100%;padding:24px;max-height:96%;overflow:auto}
+.veil .ok button{flex:1 1 180px;min-height:68px;font-size:21px}
+.grand{font-size:80px}.save-bar{padding:8px 12px}
 /* Format moyen : petites tablettes et téléphones couchés, menu étroit */
-:host([format=moyen]) .menu{flex-basis:112px;padding:10px 8px}:host([format=moyen]) .menu .t{display:none}:host([format=moyen]) .menu .l{margin:0;gap:7px}
-:host([format=moyen]) .menu button{flex-direction:column;justify-content:center;text-align:center;gap:2px;font-size:16px;padding:6px 2px;min-height:64px}
-/* Écran bas : téléphone couché */
-:host([bas]) header{padding-block:6px}:host([bas]) header button{min-height:48px;font-size:18px;padding:4px 12px}:host([bas]) header h1{font-size:22px}:host([bas]) header .clock{font-size:24px}:host([bas]) .grand{font-size:48px}:host([bas]) .menu button{min-height:56px}:host([bas]){--hh:60px}
-/* Téléphone debout : barre en bas, à portée de pouce */
-:host([format=tel]) .menu{display:none}:host([format=tel]) main{padding:0 12px calc(96px + env(safe-area-inset-bottom,0px))}
-:host([format=tel]) header{margin:0 -12px;padding:8px 12px}:host([format=tel]) header button{font-size:18px;padding:6px 14px;min-height:52px;flex:none}:host([format=tel]) header .ho,:host([format=tel]) header .et{display:none}:host([format=tel]) header h1{font-size:23px;padding:0}:host([format=tel]) header .clock{font-size:24px}:host([format=tel]){--hh:68px}
-:host([format=tel]) .dock{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;position:fixed;left:0;right:0;bottom:0;z-index:5;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));background:var(--p);border-top:2px solid var(--line)}
-.dock button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:62px;padding:4px 2px;font-size:16px}
-:host([format=tel]) .grand{font-size:60px}:host([format=tel]) .floor>.n{flex:1 1 100%;flex-direction:row;align-items:center}:host([format=tel]) .floor>.n button{padding:6px 14px}:host([format=tel]) .rooms{flex-basis:100%;grid-template-columns:repeat(auto-fit,minmax(128px,1fr))}
-:host([format=tel]) .toast{bottom:calc(100px + env(safe-area-inset-bottom,0px));font-size:19px}:host([format=tel]) .p{padding-inline:12px}:host([format=tel]) .tabs button{flex-basis:130px}
-/* Très grands écrans : tout grossit (voir fit), lisible de loin */
+:host([format=moyen]) .menu{flex-basis:112px;padding:10px 8px}:host([format=moyen]) .menu .t{display:none}:host([format=moyen]) .menu .l{gap:7px}
+:host([format=moyen]) .menu button{flex-direction:column;justify-content:center;text-align:center;gap:2px;font-size:16px;padding:4px 2px;height:64px}
 :host([format=moyen]) .floor>.n{flex:1 1 100%;flex-direction:row;align-items:center}:host([format=moyen]) .floor>.n button{padding:6px 14px}:host([format=moyen]) .rooms{flex-basis:100%}
-:host([format=moyen][etroit]) .home>.l,:host([format=tel][etroit]) .home>.l{flex-basis:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+:host([format=moyen][etroit]) .home:not([data-m=pages])>.l{flex-basis:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+/* Écran bas : téléphone couché */
+:host([bas]) main{gap:4px;padding-bottom:6px}:host([bas]) header{padding-top:6px;min-height:58px}:host([bas]) header button{min-height:52px;font-size:18px;padding:4px 12px}:host([bas]) header .ho,:host([bas]) header .clock,:host([bas]) header .et{display:none}:host([bas]) header h1{font-size:22px}
+:host([bas]) .menu{padding:6px 8px}:host([bas]) .menu button{height:56px}:host([bas]) .pager{top:6px}:host([bas]) .pager button{min-height:52px;width:64px}:host([bas][tourne]) header{padding-right:216px}
+:host([bas]) .flow .p{padding-block:8px}:host([bas]) .save-bar{padding:2px 10px}:host([bas]) .save-bar button{min-height:48px}
+/* Téléphone debout : barre en bas, à portée de pouce */
+:host([format=tel]) .menu{display:none}:host([format=tel]) main{padding:0 12px calc(86px + env(safe-area-inset-bottom,0px));gap:8px}
+:host([format=tel]) header{padding:8px 0 0!important;min-height:60px}:host([format=tel]) header button{font-size:18px;padding:6px 14px;min-height:52px}:host([format=tel]) header .ho,:host([format=tel]) header .et{display:none}:host([format=tel]) header h1{font-size:23px;padding:0}:host([format=tel]) header .clock{font-size:24px}
+:host([format=tel]) .dock{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;position:absolute;left:0;right:0;bottom:0;z-index:5;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));background:var(--p);border-top:2px solid var(--line)}
+.dock button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:60px;padding:4px 2px;font-size:16px}
+:host([format=tel]) .pager{position:static;justify-content:space-between}:host([format=tel]) .pager button{flex:1;min-height:52px}:host([format=tel]) .pager strong{flex:1}
+:host([format=tel]) .toast{bottom:calc(100px + env(safe-area-inset-bottom,0px));font-size:19px}:host([format=tel]) .p{padding-inline:12px}:host([format=tel]) .rooms{grid-template-columns:repeat(auto-fit,minmax(128px,1fr))}
+:host([format=tel]) .floor>.n{flex:1 1 100%;flex-direction:row;align-items:center}:host([format=tel]) .floor>.n button{padding:6px 14px}:host([format=tel]) .rooms{flex-basis:100%}
+/* Beaucoup de pièces ou peu de hauteur : liste déroulante à la place des onglets */
+:host([format=tel]) .tabs,:host([bas]) .tabs,.tabs.trop{display:none}:host([format=tel]) header .choix,:host([bas]) header .choix,header .choix.trop{display:block}:host([format=tel]) header .choix+h1,:host([bas]) header .choix+h1,header .choix.trop+h1{display:none}
+/* Clavier ouvert sur petit écran : on laisse la place à la recherche */
+:host([saisie][format=tel]) header,:host([saisie][format=tel]) .dock,:host([saisie][bas]) header{display:none}:host([saisie][format=tel]) main{padding-block:8px}:host([saisie][bas]) main{padding-top:6px}
 `;
 
 function loadFonts() {
@@ -228,11 +245,67 @@ class NexusMaisonCard extends HTMLElement {
   fit() {
     const w = this.clientWidth || window.innerWidth, h = window.innerHeight, low = h < 500;
     const f = w < 640 && !(low && w >= 480) ? 'tel' : w < 1100 || low ? 'moyen' : 'large';
-    const z = w >= 1800 && h >= 950 ? Math.min(2.5, w / 1536, h / 864).toFixed(2) : '1';
-    if (this.zoomed !== z) { this.zoomed = z; this.style.setProperty('--z', z); }
-    this.toggleAttribute('etroit', w >= 520 && w < 930);
+    const z = w >= 1800 && h >= 950 ? Math.min(2.5, w / 1536, h / 864) : 1;
+    /* Hauteur exacte sous la barre de Home Assistant, qu'elle soit affichée ou masquée (mode kiosque). */
+    const top = Math.max(0, this.getBoundingClientRect().top + window.scrollY), key = [w, h, top].join();
     if (this.getAttribute('format') !== f) this.setAttribute('format', f);
     this.toggleAttribute('bas', low);
+    this.toggleAttribute('etroit', w >= 520 && w < 930);
+    this.style.setProperty('--z', z.toFixed(3));
+    this.style.setProperty('--vh', Math.max(240, Math.floor((h - top) / z)) + 'px');
+    if (this.isConnected && key !== this.key) { this.key = key; this.paginate(); }
+  }
+  paginate() {
+    const b = this.root?.querySelector('.body'), f = b?.firstElementChild;
+    if (!f || !this.isConnected) return;
+    const gap = 14, home = f.classList.contains('home'), pager = this.root.querySelector('.pager'), tel = this.getAttribute('format') === 'tel';
+    this.fitMenu();
+    f.style.transform = '';
+    const measure = () => {
+      const W = b.clientWidth;
+      f.style.columnCount = Math.max(1, Math.floor((W + gap) / (Math.min(W, Number(f.dataset.min) || 290) + gap)));
+      f.style.columnFill = 'balance';
+      const n = () => Math.max(1, Math.ceil((f.scrollWidth + gap) / (W + gap) - 0.02));
+      if (n() > 1 || f.scrollHeight > b.clientHeight + 1) f.style.columnFill = 'auto';
+      return n();
+    };
+    pager.hidden = true;
+    this.removeAttribute('tourne');
+    let n = 1, fixed = false;
+    if (home) {
+      f.style.columnCount = 'auto';
+      fixed = !tel && ['ample', 'serre'].some((m) => { f.dataset.m = m; return f.scrollHeight <= b.clientHeight + 1; });
+      if (!fixed) f.dataset.m = 'pages';
+    }
+    if (!fixed) {
+      n = measure();
+      if (n > 1) { pager.hidden = false; this.toggleAttribute('tourne', true); n = measure(); }
+    }
+    this.pages = n;
+    this.turn(Math.min(this.pg || 0, n - 1));
+  }
+  turn(i) {
+    const b = this.root.querySelector('.body'), f = b.firstElementChild, pager = this.root.querySelector('.pager'), [prev, next] = pager.querySelectorAll('button');
+    this.pg = Math.max(0, Math.min(this.pages - 1, i));
+    b.scrollLeft = 0; b.scrollTop = 0;
+    f.style.transform = this.pg ? `translateX(${-this.pg * (b.clientWidth + 14)}px)` : '';
+    prev.disabled = !this.pg; next.disabled = this.pg >= this.pages - 1;
+    pager.querySelector('strong').textContent = `${this.pg + 1} / ${this.pages}`;
+  }
+  /* Affiche la page qui contient un élément (clavier, recherche). */
+  reveal(el) {
+    const b = this.root.querySelector('.body'), r = b.getBoundingClientRect(), x = el.getBoundingClientRect().left - r.left + b.scrollLeft;
+    this.turn(this.pg + Math.floor((x + 2) / (r.width * (b.clientWidth + 14) / b.clientWidth)));
+  }
+  /* Le menu ne défile pas non plus : ce qui dépasse va dans « Plus ». */
+  fitMenu() {
+    const m = this.root.querySelector('.menu'), l = m.querySelector('.l'), all = [...l.children], more = all.pop();
+    all.forEach((x) => { x.hidden = false; }); more.hidden = true;
+    if (!m.clientHeight) return;
+    const room = () => l.getBoundingClientRect().bottom <= m.getBoundingClientRect().bottom - 4;
+    if (room()) return;
+    more.hidden = false;
+    for (let k = all.length - 1; k > 0 && !room(); k--) all[k].hidden = true;
   }
   /* Au plus 4 mises à jour par seconde, et seulement des blocs dont une entité a changé. */
   later(full) {
@@ -277,7 +350,7 @@ class NexusMaisonCard extends HTMLElement {
     return `<div data-b="${k}" class="${cls}">${html}</div>`;
   }
   update() {
-    let again = false;
+    let again = false, moved = false;
     this.blocks.forEach((b, k) => {
       if (!b.force && b.ids.every((id, i) => this.st(id) === b.seen[i])) return;
       const el = this.root.querySelector(`[data-b="${k}"]`);
@@ -290,9 +363,11 @@ class NexusMaisonCard extends HTMLElement {
       b.html = html;
       const f = this.shadowRoot.activeElement, key = f && el.contains(f) ? f.dataset.k : null, open = !!el.querySelector('details[open]');
       el.innerHTML = html;
+      moved = true;
       if (open) el.querySelector('details')?.setAttribute('open', '');
       if (key) el.querySelector(`[data-k="${CSS_escape(key)}"]`)?.focus({ preventScroll: true });
     });
+    if (moved) this.paginate();
     if (again) this.later(false);
   }
   touch(id) { this.blocks.forEach((b) => { if (b.ids.includes(id)) b.force = true; }); this.update(); }
@@ -327,7 +402,7 @@ class NexusMaisonCard extends HTMLElement {
       this.listen();
     }
     this.setAttribute('theme', THEMES[this.cfg.theme] ? this.cfg.theme : 'sobre');
-    const [title, body] = this.content(), menu = menuOf(this.cfg).filter((m) => !m.hidden);
+    const [title, body, top, pick] = this.content(), menu = menuOf(this.cfg).filter((m) => !m.hidden);
     const cur = this.page.startsWith('piece-') || this.page === 'non-classes' ? 'pieces' : this.page.startsWith('etage-') ? 'etages' : this.page;
     const item = (m, size) => `<button data-go="${esc(m.id)}" class="${m.id === cur ? 'on' : ''}"${m.id === cur ? ' aria-current="page"' : ''}>${icon(m.icon, size)}<span>${esc(m.name)}</span></button>`;
     /* Sur téléphone : Accueil, deux raccourcis (les premiers du menu), puis le menu complet. */
@@ -340,13 +415,14 @@ class NexusMaisonCard extends HTMLElement {
       o.firstChild.onkeydown = (e) => { if (e.key === 'Escape') end(); };
       o.querySelector('.sheet button').focus({ preventScroll: true });
     };
-    this.fit();
     this.root.innerHTML = `
-<nav class="menu" aria-label="Menu principal"><div class="hd t">${esc(this.cfg.title || 'Nexus Maison')}</div><div class="l">${menu.map((m) => item(m, 30)).join('')}</div></nav>
-<main><header><button data-go="${esc(this.parent())}">← Retour</button><button class="ho" data-go="accueil">Accueil</button><h1>${title.includes(' › ') ? `<span class="et">${esc(title.split(' › ')[0])} › </span>${esc(title.split(' › ').slice(1).join(' › '))}` : esc(title)}</h1>${this.page === 'accueil' ? '' : '<span class="hd clock"></span>'}</header>${body}</main><nav class="dock" aria-label="Raccourcis">${dock.map((m) => item(m, 28)).join('')}<button data-menu="1" class="${dock.some((m) => m.id === cur) ? '' : 'on'}">${icon('mdi:menu', 28)}<span>Menu</span></button></nav><div class="over"></div>`;
+<nav class="menu" aria-label="Menu principal"><div class="hd t">${esc(this.cfg.title || 'Nexus Maison')}</div><div class="l">${menu.map((m) => item(m, 30)).join('')}<button data-menu="1" hidden>${icon('mdi:menu', 30)}<span>Plus</span></button></div></nav>
+<main><header><button data-go="${esc(this.parent())}">← Retour</button><button class="ho" data-go="accueil">Accueil</button>${pick || ''}<h1>${title.includes(' › ') ? `<span class="et">${esc(title.split(' › ')[0])} › </span>${esc(title.split(' › ').slice(1).join(' › '))}` : esc(title)}</h1>${this.page === 'accueil' ? '' : '<span class="hd clock"></span>'}</header>${top || ''}<div class="body">${body}</div><div class="pager" hidden><button data-pg="-1" aria-label="Page précédente">◀</button><strong role="status"></strong><button data-pg="1" aria-label="Page suivante">▶</button></div></main><nav class="dock" aria-label="Raccourcis">${dock.map((m) => item(m, 28)).join('')}<button data-menu="1" class="${dock.some((m) => m.id === cur) ? '' : 'on'}">${icon('mdi:menu', 28)}<span>Menu</span></button></nav><div class="over"></div>`;
     this.tick();
     if (this.page === 'reglages') this.mountEditor();
     if (this.page === 'energie') this.loadEnergy();
+    this.key = null;
+    this.fit();
   }
   content() {
     const h = this.house, p = this.page;
@@ -354,15 +430,22 @@ class NexusMaisonCard extends HTMLElement {
     const label = (id) => menuOf(this.cfg).find((m) => m.id === id)?.name;
     if (area) return this.pageRoom(area);
     if (floor) return this.pageFloor(floor);
-    if (mine) return [mine.name || 'Ma page', arr(mine.entities).length ? this.groups(arr(mine.entities)) : this.empty('Cette page est vide.', 'Ajouter mes capteurs')];
-    if (p === 'etages') return [label(p), h.floors.length ? `<div class="col">${h.floors.map((f) => this.floorRow(f, true)).join('')}</div>` : this.noArea()];
-    if (p === 'pieces') return [label(p), (h.areas.length ? `<div class="grid">${h.areas.map((a) => this.room(a)).join('')}</div>` : this.noArea()) + (h.unsorted.length ? `<button class="big" data-go="non-classes">Non classés : ${plural(h.unsorted.length, 'entité sans pièce', 'entités sans pièce')}</button>` : '')];
+    if (mine) return [mine.name || 'Ma page', arr(mine.entities).length ? this.flow(this.tiles(arr(mine.entities))) : this.flow(this.empty('Cette page est vide.', 'Ajouter mes capteurs'), 9999)];
+    if (p === 'etages') return [label(p), h.floors.length ? this.flow(h.floors.map((f) => this.floorRow(f, true)).join(''), 520) : this.flow(this.noArea(), 9999)];
+    if (p === 'pieces') return [label(p), this.flow((h.areas.length ? h.areas.map((a) => this.room(a)).join('') : this.noArea()) + (h.unsorted.length ? `<button class="big full" data-go="non-classes">Non classés : ${plural(h.unsorted.length, 'entité sans pièce', 'entités sans pièce')}</button>` : ''), 180)];
     if (p === 'energie') return [label(p), this.pageEnergy()];
     if (p === 'securite') return [label(p), this.pageSecurity()];
     if (p === 'batteries') return [label(p), this.pageBatteries()];
-    if (p === 'reglages') return [label(p), '<div class="editor"></div>'];
-    if (p === 'non-classes') return ['Non classés', `<p>Ces entités n’ont pas de pièce. Rattachez-les dans Home Assistant (Paramètres &gt; Appareils et services), ou ajoutez-les à une pièce dans <button data-go="reglages">Réglages</button></p>${this.groups(h.unsorted)}`];
+    if (p === 'reglages') return [label(p), '<div class="flow editor" data-min="9999"></div>', '<div class="p row save-bar"><strong class="g info" role="status">Aucune modification</strong><button class="big save" disabled>Enregistrer</button></div>'];
+    if (p === 'non-classes') return ['Non classés', this.flow(`<p>Ces entités n’ont pas de pièce. Rattachez-les dans Home Assistant (Paramètres &gt; Appareils et services), ou ajoutez-les à une pièce dans <button data-go="reglages">Réglages</button></p>${this.tiles(h.unsorted)}`)];
     return ['Ma maison', this.pageHome()];
+  }
+  flow(html, min = 290) { return `<div class="flow" data-min="${min}">${html}</div>`; }
+  /* Onglets, plus la liste déroulante qui les remplace quand la place manque. */
+  tabs(label, items, cur) {
+    const many = items.length > 6 ? 'trop' : '';
+    if (items.length < 2) return ['', ''];
+    return [`<nav class="tabs ${many}" aria-label="${label}">${items.map(([id, n]) => `<button data-go="${esc(id)}" class="${id === cur ? 'on' : ''}">${esc(n)}</button>`).join('')}</nav>`, `<select class="choix ${many}" data-nav="1" aria-label="${label}">${items.map(([id, n]) => `<option value="${esc(id)}"${id === cur ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>`];
   }
   empty(text, btn) { return `<section class="p col" style="padding:24px"><p style="font-size:21px">${esc(text)}</p>${btn ? `<div><button class="big on" data-go="reglages">${esc(btn)}</button></div>` : ''}</section>`; }
   noArea() { return this.empty('Aucune pièce n’est déclarée. Créez vos étages et vos pièces dans Paramètres > Pièces, étiquettes et zones, puis rattachez-y vos appareils.'); }
@@ -395,12 +478,12 @@ class NexusMaisonCard extends HTMLElement {
     const lights = h.areas.flatMap((a) => a.ids).filter((id) => h.items[id]?.domain === 'light');
     const opens = Object.values(h.items).filter((i) => i.kind === 'openings' && !i.cat).map((i) => i.id);
     const list = (ids) => { const n = ids.slice(0, 3).map((id) => esc(this.name(id))).join(', '); return ids.length > 3 ? `${n}…` : n; };
-    return `<div class="home"><div class="l col">
+    return `<div class="flow home"><div class="l col">
 <section class="p" style="text-align:center;padding:16px 12px"><div class="hd clock grand" style="line-height:1"></div><p class="date" style="font-size:21px;margin-top:6px"></p></section>
 ${w ? this.B([w], () => { const s = this.st(w), k = WEATHER[s?.state] || [this.val(w), 'mdi:weather-partly-cloudy'], a = s?.attributes || {}; return `<button data-more="${esc(w)}" class="p row" style="width:100%;text-align:left;font-weight:400">${icon(k[1], 64)}<span class="g"><b class="hd" style="font-size:38px;display:block">${isNum(a.temperature) ? nb(a.temperature) + ' ' + esc(a.temperature_unit || '°C') : '–'}</b>${esc(k[0])}${isNum(a.humidity) ? `<br><span class="s">Humidité : ${nb(a.humidity, 0)} %</span>` : ''}</span></button>`; }) : ''}
 ${people.length ? `<section class="p sec"><h2>Présence</h2>${people.map((id) => this.B([id], () => { const s = this.st(id)?.state; return `<button class="line" data-more="${esc(id)}"><strong style="text-align:left;flex:0 1 auto;min-width:min-content">${esc(this.name(id))}</strong><span style="text-align:right">${s === 'home' ? '● À la maison' : s === 'not_home' ? '○ Hors de la maison' : dead(this.st(id)) ? '✕ Inconnu' : '○ ' + esc(s)}</span></button>`; })).join('')}</section>` : ''}
 ${mine.length ? `<section class="p sec"><h2>Mes capteurs</h2>${mine.map((id) => this.line(id)).join('')}</section>` : this._hass.user?.is_admin ? '<button class="big" data-go="reglages">+ Ajouter mes capteurs</button>' : ''}
-</div><div class="r col">${h.floors.length ? `<section aria-label="Plan de la maison" style="flex:1;display:flex;flex-direction:column"><div class="roof" aria-hidden="true"></div><div class="house">${h.floors.map((f) => this.floorRow(f)).join('')}</div></section>` : this.noArea()}
+</div><div class="r col">${h.floors.length ? `<section class="plan" aria-label="Plan de la maison" style="flex:1;display:flex;flex-direction:column"><div class="roof" aria-hidden="true"></div><div class="house">${h.floors.map((f) => this.floorRow(f)).join('')}</div></section>` : this.noArea()}
 <section class="sum" aria-label="Résumé">
 ${this.B(lights, () => { const n = this.lightsOn(lights); return `<button data-go="pieces" data-k="l"><h2>Lumières</h2><strong>${n.length ? plural(n.length, 'allumée', 'allumées') : 'Tout est éteint'}</strong><span class="s">${list(n) || 'Aucune lampe'}</span></button>`; })}
 ${this.B(opens, () => { const n = opens.filter((id) => this.st(id)?.state === 'on'); return `<button data-go="securite" data-k="o"><h2>Ouvrants</h2><strong>${n.length ? plural(n.length, 'ouvert', 'ouverts') : opens.length ? 'Tout est fermé' : 'Aucun capteur'}</strong><span class="s">${list(n)}</span></button>`; })}
@@ -408,34 +491,26 @@ ${this.B(Object.keys(h.items), () => { const n = this.alerts(); return `<button 
 </section></div></div>`;
   }
   pageFloor(f) {
-    return [f.name, `<nav class="tabs" aria-label="Étages">${this.house.floors.map((x) => `<button data-go="etage-${esc(x.id)}" class="${x === f ? 'on' : ''}">${esc(x.name)}</button>`).join('')}</nav>
-<div><button class="big" data-off="${esc(f.id)}">Éteindre toutes les lumières</button></div>
-<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))">${f.areas.map((a) => {
+    const cards = f.areas.map((a) => {
       const of = (k) => a.ids.filter((id) => this.house.items[id]?.kind === k), op = of('openings'), pl = of('plugs');
-      return `<section class="p col">${this.room(a)}${this.B([a.hum, ...op, ...pl].filter(Boolean), () => {
+      return `<section class="p">${this.room(a)}${this.B([a.hum, ...op, ...pl].filter(Boolean), () => {
         const o = op.filter((id) => this.st(id)?.state === 'on').length, n = pl.filter((id) => this.st(id)?.state === 'on').length;
-        return `<p>${[a.hum && !dead(this.st(a.hum)) ? 'Humidité ' + esc(this.val(a.hum)) : '', op.length ? (o ? plural(o, 'ouvrant ouvert', 'ouvrants ouverts') : 'Tout est fermé') : '', pl.length ? (n ? plural(n, 'prise en marche', 'prises en marche') : 'Prises à l’arrêt') : ''].filter(Boolean).join('<br>') || '<span class="s">Pas d’autre mesure</span>'}</p>`;
+        return `<p style="margin-top:8px">${[a.hum && !dead(this.st(a.hum)) ? 'Humidité ' + esc(this.val(a.hum)) : '', op.length ? (o ? plural(o, 'ouvrant ouvert', 'ouvrants ouverts') : 'Tout est fermé') : '', pl.length ? (n ? plural(n, 'prise en marche', 'prises en marche') : 'Prises à l’arrêt') : ''].filter(Boolean).join('<br>') || '<span class="s">Pas d’autre mesure</span>'}</p>`;
       })}</section>`;
-    }).join('')}</div>`];
+    }).join('');
+    return [f.name, this.flow(`<button class="big full" data-off="${esc(f.id)}">Éteindre toutes les lumières</button>${cards}`), ...this.tabs('Étages', this.house.floors.map((x) => ['etage-' + x.id, x.name]), 'etage-' + f.id)];
   }
   pageRoom(a) {
-    const f = this.house.floors.find((x) => x.areas.includes(a)), many = f && f.areas.length > 1;
-    return [f && f.id !== '_autres' ? `${f.name} › ${a.name}` : a.name, `${many ? `<nav class="tabs" aria-label="Pièces de l’étage">${f.areas.map((x) => `<button data-go="piece-${esc(x.id)}" class="${x === a ? 'on' : ''}">${esc(x.name)}</button>`).join('')}</nav>` : ''}
-${a.ids.length ? this.groups(a.ids, a.name) : this.empty('Aucun appareil dans cette pièce.', 'Ajouter mes capteurs')}`];
+    const f = this.house.floors.find((x) => x.areas.includes(a));
+    return [f && f.id !== '_autres' ? `${f.name} › ${a.name}` : a.name, a.ids.length ? this.flow(this.tiles(a.ids, a.name)) : this.flow(this.empty('Aucun appareil dans cette pièce.', 'Ajouter mes capteurs'), 9999), ...this.tabs('Pièces de l’étage', (f?.areas || []).map((x) => ['piece-' + x.id, x.name]), 'piece-' + a.id)];
   }
-  groups(ids, area) {
-    const by = {}, weight = { lights: 170, covers: 150, climate: 190, media: 130 };
+  tiles(ids, area) {
+    const by = {};
     ids.forEach((id) => { const d = id.split('.')[0], k = this.house.items[id]?.kind || kindOf(d, this.st(id)?.attributes?.device_class) || 'sensors'; (by[k] ||= []).push(id); });
-    const cols = [[0, ''], [0, ''], [0, '']];
-    Object.keys(KINDS).filter((k) => by[k]).forEach((k) => {
-      const list = by[k], tile = ['lights', 'covers', 'climate', 'media'].includes(k), html = list.map((id) => this.tile(id, k, area));
-      const max = 12, extra = html.length > max + 2;
-      const body = tile ? html.join('') : `<section class="p sec" style="padding-block:6px">${(extra ? html.slice(0, max) : html).join('')}${extra ? `<details><summary>Afficher les ${html.length - max} autres</summary>${html.slice(max).join('')}</details>` : ''}</section>`;
-      const c = cols.reduce((m, x) => (x[0] < m[0] ? x : m));
-      c[0] += 40 + Math.min(list.length, tile ? 99 : 14) * (weight[k] || 62);
-      c[1] += `<h2>${KINDS[k]}</h2>${body}`;
-    });
-    return `<div class="cols">${cols.filter((c) => c[1]).map((c) => `<div class="col">${c[1]}</div>`).join('')}</div>`;
+    return Object.keys(KINDS).filter((k) => by[k]).map((k) => {
+      const html = by[k].map((id) => this.tile(id, k, area)).join('');
+      return `<h2>${KINDS[k]}</h2>${['lights', 'covers', 'climate', 'media'].includes(k) ? html : `<section class="p sec" style="padding-block:6px">${html}</section>`}`;
+    }).join('');
   }
   line(id, area, text) { return this.B([id], () => `<button class="line" data-more="${esc(id)}" data-k="m"><span class="g">${esc(this.name(id, area))}</span>${text && !dead(this.st(id)) ? `<strong>${esc(text())}</strong>` : this.show(id)}</button>`); }
 
@@ -517,27 +592,27 @@ ${v !== null && a.supported_features & 4 ? `<label>Volume : <strong class="v">${
     });
     const used = new Set(ENERGY.flatMap(([k]) => this.slot(k)));
     const pow = Object.values(this.house.items).filter((i) => i.domain === 'sensor' && i.dc === 'power' && !used.has(i.id)).map((i) => i.id);
-    return `${tiles.length ? `<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))">${tiles.join('')}</div>` : this.empty('Choisissez vos capteurs de production, de consommation et de batterie : ils s’afficheront ici.', 'Choisir mes capteurs')}
-${pow.length ? `<h2>Puissances les plus élevées</h2><section class="p sec">${this.B(pow, () => pow.map((id) => [id, this.watts(id)]).filter((x) => x[1] !== null).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([id, w]) => `<button class="line" data-more="${esc(id)}"><span class="g">${esc(this.name(id))}</span><strong>${nb(w, 0)} W</strong></button>`).join('') || '<p>Aucune mesure disponible.</p>')}</section>` : ''}`;
+    return this.flow(`${tiles.length ? tiles.join('') : this.empty('Choisissez vos capteurs de production, de consommation et de batterie : ils s’afficheront ici.', 'Choisir mes capteurs')}
+${pow.length ? `<h2>Puissances les plus élevées</h2><section class="p sec">${this.B(pow, () => pow.map((id) => [id, this.watts(id)]).filter((x) => x[1] !== null).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([id, w]) => `<button class="line" data-more="${esc(id)}"><span class="g">${esc(this.name(id))}</span><strong>${nb(w, 0)} W</strong></button>`).join('') || '<p>Aucune mesure disponible.</p>')}</section>` : ''}`);
   }
   pageSecurity() {
     const h = this.house, L = Object.values(h.items).filter((i) => !i.cat), ids = (k) => L.filter((i) => i.kind === k).map((i) => i.id);
     const sec = ids('security'), op = ids('openings'), mo = ids('motion'), D = h.dangers;
     const list = (t, l, fn) => (l.length ? `<h2>${t}</h2><section class="p sec">${this.B(l, fn)}</section>` : '');
     const rows = (l) => [...l].sort((a, b) => (this.st(b)?.state === 'on') - (this.st(a)?.state === 'on')).map((id) => `<button class="line" data-more="${esc(id)}"><span class="g">${esc(this.name(id))}</span>${this.show(id)}</button>`).join('');
-    return `<div class="cols"><div class="col"><h2>Alertes</h2><section class="p sec">${this.B(Object.keys(h.items), () => this.alerts().map(([id, t]) => `<button class="line" data-more="${esc(id)}"><span class="g">${esc(this.name(id))}</span><span class="bad">⚠ ${esc(t)}</span></button>`).join('') || '<p style="padding:12px 0">✓ Rien à signaler</p>')}</section>
-${sec.length ? `<h2>Serrures et alarme</h2><section class="p sec">${sec.map((id) => this.tile(id, 'security')).join('')}</section>` : ''}</div><div class="col">${list('Ouvrants', op, () => rows(op)) || '<h2>Ouvrants</h2><p class="s">Aucun capteur d’ouverture.</p>'}</div><div class="col">${list('Mouvement', mo, () => rows(mo))}${list('Détecteurs', D, () => rows(D))}</div></div>`;
+    return this.flow(`<h2>Alertes</h2><section class="p sec">${this.B(Object.keys(h.items), () => this.alerts().map(([id, t]) => `<button class="line" data-more="${esc(id)}"><span class="g">${esc(this.name(id))}</span><span class="bad">⚠ ${esc(t)}</span></button>`).join('') || '<p style="padding:12px 0">✓ Rien à signaler</p>')}</section>
+${sec.length ? `<h2>Serrures et alarme</h2><section class="p sec">${sec.map((id) => this.tile(id, 'security')).join('')}</section>` : ''}${list('Ouvrants', op, () => rows(op)) || '<h2>Ouvrants</h2><p class="s">Aucun capteur d’ouverture.</p>'}${list('Mouvement', mo, () => rows(mo))}${list('Détecteurs', D, () => rows(D))}`);
   }
   pageBatteries() {
     const skip = new Set(arr(this.cfg.energy?.battery_level)), ids = this.house.batteries.filter((id) => !skip.has(id));
-    if (!ids.length) return this.empty('Aucune pile détectée.');
-    return this.B(ids, () => {
+    if (!ids.length) return this.flow(this.empty('Aucune pile détectée.'), 9999);
+    return this.flow(this.B(ids, () => {
       const v = (id) => { const s = this.st(id); return dead(s) ? 1000 : isNum(s.state) ? Number(s.state) : s.state === 'on' ? 0 : 200; };
-      return `<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))">${[...ids].sort((a, b) => v(a) - v(b)).map((id) => {
+      return `${[...ids].sort((a, b) => v(a) - v(b)).map((id) => {
         const n = v(id), low = n <= 15;
-        return `<button data-more="${esc(id)}" class="${low ? 'warn' : ''}" style="text-align:left;font-weight:400;padding:12px"><span class="row"><span class="g">${esc(this.name(id).replace(/\s*(battery|batterie)$/i, ''))}</span>${n === 1000 ? this.show(id) : `<strong style="font-size:22px">${low ? '⚠ ' : ''}${n <= 100 && isNum(this.st(id).state) ? nb(n, 0) + ' %' : low ? 'Faible' : 'Correcte'}</strong>`}</span>${n <= 100 && isNum(this.st(id).state) ? `<span class="bar" style="display:block;margin-top:8px"><i style="width:${n}%"></i></span>` : ''}</button>`;
-      }).join('')}</div>`;
-    });
+        return `<button data-more="${esc(id)}" class="full ${low ? 'warn' : ''}" style="text-align:left;font-weight:400;padding:12px"><span class="row"><span class="g">${esc(this.name(id).replace(/\s*(battery|batterie)$/i, ''))}</span>${n === 1000 ? this.show(id) : `<strong style="font-size:22px">${low ? '⚠ ' : ''}${n <= 100 && isNum(this.st(id).state) ? nb(n, 0) + ' %' : low ? 'Faible' : 'Correcte'}</strong>`}</span>${n <= 100 && isNum(this.st(id).state) ? `<span class="bar" style="display:block;margin-top:8px"><i style="width:${n}%"></i></span>` : ''}</button>`;
+      }).join('')}`;
+    }));
   }
 
   /* --------------------------------------------------------------- actions */
@@ -562,7 +637,8 @@ ${sec.length ? `<h2>Serrures et alarme</h2><section class="p sec">${sec.map((id)
       const b = ev.composedPath().find((e) => e.tagName === 'BUTTON');
       if (!b || !this.root.contains(b)) return;
       const d = b.dataset, id = d.e;
-      if (d.menu) this.openMenu();
+      if (d.pg) this.turn(this.pg + Number(d.pg));
+      else if (d.menu) this.openMenu();
       else if (d.go) this.go(d.go);
       else if (d.more) this.more(d.more);
       else if (d.off) this.allOff(d.off);
@@ -574,6 +650,18 @@ ${sec.length ? `<h2>Serrures et alarme</h2><section class="p sec">${sec.map((id)
       else if (d.lock) this.lock(d.lock);
       else if (d.run) this.run(id, d.run);
     });
+    /* Glisser le doigt tourne la page, sauf sur un curseur. */
+    let from = null;
+    this.root.addEventListener('touchstart', (ev) => { const t = ev.composedPath()[0]; from = ev.touches.length === 1 && t.closest && !t.closest('input,select,.veil') ? [ev.touches[0].clientX, ev.touches[0].clientY] : null; }, { passive: true });
+    this.root.addEventListener('touchend', (ev) => { if (!from) return; const x = ev.changedTouches[0].clientX - from[0], y = ev.changedTouches[0].clientY - from[1]; from = null; if (Math.abs(x) > 60 && Math.abs(x) > 2 * Math.abs(y)) this.turn(this.pg + (x < 0 ? 1 : -1)); }, { passive: true });
+    this.root.addEventListener('focusin', (ev) => {
+      const el = ev.composedPath()[0], b = this.root.querySelector('.body');
+      if (!ev.composedPath().includes(b)) return;
+      clearTimeout(this.typing);
+      if (el.matches('input[type=text],input[type=search]')) { this.setAttribute('saisie', ''); this.key = null; this.fit(); }
+      this.reveal(el);
+    });
+    this.root.addEventListener('focusout', () => { this.typing = setTimeout(() => { if (this.hasAttribute('saisie')) { this.removeAttribute('saisie'); this.key = null; this.fit(); } }, 400); });
     this.root.addEventListener('input', (ev) => {
       const r = ev.target;
       if (!r.dataset?.rng) return;
@@ -583,6 +671,7 @@ ${sec.length ? `<h2>Serrures et alarme</h2><section class="p sec">${sec.map((id)
     });
     this.root.addEventListener('change', (ev) => {
       const r = ev.target, v = Number(r.value), id = r.dataset?.e;
+      if (r.dataset?.nav) { this.go(r.value); return; }
       if (r.dataset?.mode) { this.call('climate', 'set_hvac_mode', { hvac_mode: r.value }, r.dataset.mode); return; }
       if (!r.dataset?.rng) return;
       this.heldUntil = Date.now() + 1500;
@@ -633,9 +722,9 @@ ${sec.length ? `<h2>Serrures et alarme</h2><section class="p sec">${sec.map((id)
   /* -------------------------------------------------------------- réglages */
   mountEditor() {
     const box = this.root.querySelector('.editor');
-    if (!this._hass.user?.is_admin) { box.innerHTML = this.empty('Seul un administrateur de Home Assistant peut modifier les réglages.'); return; }
-    box.innerHTML = '<div class="p row" style="position:sticky;top:calc(var(--top)/var(--z) + var(--hh));z-index:3;flex-wrap:wrap;margin-bottom:12px"><strong class="g info" role="status">Aucune modification</strong><button class="big save" disabled>Enregistrer</button></div>';
-    const ed = document.createElement('nexus-maison-editor'), save = box.querySelector('.save'), info = box.querySelector('.info');
+    if (!this._hass.user?.is_admin) { this.root.querySelector('.save-bar').remove(); box.innerHTML = this.empty('Seul un administrateur de Home Assistant peut modifier les réglages.'); return; }
+    const ed = document.createElement('nexus-maison-editor'), save = this.root.querySelector('.save'), info = this.root.querySelector('.info');
+    ed.addEventListener('nm-draw', () => { this.paginate(); const k = ed.shadowRoot.querySelector('.pick'); if (k) this.reveal(k); });
     ed.setConfig({ type: 'custom:' + TYPE, ...this.cfg });
     ed.hass = this._hass;
     ed.addEventListener('config-changed', (e) => {
@@ -665,10 +754,10 @@ const CSS_escape = (v) => (window.CSS?.escape ? window.CSS.escape(v) : v);
 const EDIT_CSS = `
 .nm{background:none}details.p{margin-bottom:10px;padding:4px 16px}details details{border:0;border-top:1px solid var(--line);background:none}
 summary{min-height:60px;display:flex;align-items:center;gap:12px;cursor:pointer;font:700 21px/1.2 var(--hd)}summary::before{content:'▸';color:var(--a);font-size:24px}details[open]>summary::before{content:'▾'}
-details details>summary{font-size:19px;min-height:54px}.in{padding:4px 0 16px;display:flex;flex-direction:column;gap:12px}
+details details>summary{font-size:19px;min-height:54px}.in{padding:4px 0 10px}.in>*{margin-bottom:12px}h3,summary{break-after:avoid}summary,label.f,.chk,.it,p,button{break-inside:avoid}.pick{break-before:column}details.p{-webkit-box-decoration-break:clone;box-decoration-break:clone}
 label.f{display:block}label.f input,label.f select{display:block;width:100%;margin-top:4px}
 .it{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-top:6px}.it .g{flex:1 1 180px}.it small{display:block;font-size:15px;color:var(--sub);overflow-wrap:anywhere}
-.it button{min-width:48px}.pick{border:3px solid var(--a);border-radius:10px;padding:12px;margin-top:8px}.res{max-height:380px;overflow:auto;margin-top:8px}.res button{display:block;width:100%;text-align:left;margin-top:6px}.res small{display:block;font-size:15px;font-weight:400;color:var(--sub);overflow-wrap:anywhere}
+.it button{min-width:48px}.pick{border:3px solid var(--a);border-radius:10px;padding:12px;margin-top:8px}.res{margin-top:8px}.res button{display:block;width:100%;text-align:left;margin-top:6px}.res small{display:block;font-size:15px;font-weight:400;color:var(--sub);overflow-wrap:anywhere}
 .chk{display:flex;align-items:center;gap:12px;min-height:48px;cursor:pointer}.chk input{width:30px;height:30px;accent-color:var(--a);flex:none;margin:0}
 `;
 const FILTERS = {
@@ -726,6 +815,7 @@ ${this.picking === key ? this.picker(filter, ids, (id) => { save(single ? [id] :
     const w = norm(this.q).split(/\s+/).filter(Boolean), f = this.wide ? FILTERS.all : FILTERS[this.pickFilter];
     const hit = Object.keys(this.h.states).filter((id) => !this.pickTaken.includes(id) && f(id, this.h.states[id].attributes || {})).filter((id) => { const t = norm(`${this.nm(id)} ${id} ${this.where(id)}`); return w.every((x) => t.includes(x)); }).sort((a, b) => this.nm(a).localeCompare(this.nm(b), 'fr'));
     box.innerHTML = hit.slice(0, 40).map((id) => `<button type="button" data-pick="${esc(id)}">${esc(this.nm(id))} : ${esc(this.val(id))}<small>${esc(this.where(id))} · ${esc(id)}</small></button>`).join('') + (hit.length > 40 ? `<p style="padding:10px 0">${hit.length - 40} autres : précisez la recherche.</p>` : hit.length ? '' : '<p style="padding:10px 0">Aucun résultat.</p>');
+    this.dispatchEvent(new Event('nm-draw'));
   }
   draw() {
     if (!this.h || !this.c || !this.isConnected) return;
@@ -736,7 +826,7 @@ ${this.picking === key ? this.picker(filter, ids, (id) => { save(single ? [id] :
       this.root.addEventListener('change', (e) => { const i = e.target.dataset?.i; if (i && !e.target.classList.contains('q')) this.reg[i](e); });
       this.root.addEventListener('input', (e) => { if (e.target.classList.contains('q')) { this.q = e.target.value; this.results(); } });
       this.root.addEventListener('keydown', (e) => e.stopPropagation());
-      this.root.addEventListener('toggle', (e) => { const k = e.target.dataset?.d; if (!k || e.target.open === this.open.has(k)) return; if (e.target.open) { this.open.add(k); this.draw(); } else this.open.delete(k); }, true);
+      this.root.addEventListener('toggle', (e) => { const k = e.target.dataset?.d; if (!k || e.target.open === this.open.has(k)) return; if (e.target.open) { this.open.add(k); this.draw(); } else { this.open.delete(k); this.dispatchEvent(new Event('nm-draw')); } }, true);
     }
     this.reg = [];
     const c = this.c, house = readHouse(this.h, c), theme = THEMES[c.theme] ? c.theme : 'sobre';
@@ -759,6 +849,7 @@ ${this.picking === key ? this.picker(filter, ids, (id) => { save(single ? [id] :
       this.sec('style', 'Style', () => `<div class="grid">${Object.entries(THEMES).map(([k, t]) => this.btn((k === theme ? '✓ ' : '') + t, () => { this.put(['theme'], k); this.draw(); }, `class="big ${k === theme ? 'on' : ''}" aria-pressed="${k === theme}"`)).join('')}</div>`),
     ].join('');
     this.results();
+    this.dispatchEvent(new Event('nm-draw'));
   }
 }
 

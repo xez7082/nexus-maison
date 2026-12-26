@@ -14,6 +14,7 @@ Un tableau de bord Home Assistant qui construit tout seul les pages de votre mai
 - **Mes pages** : créez une page « Piscine », « Serveur » ou « Voiture » avec les entités de votre choix.
 - **Trois styles sombres** : Sobre, Nexus HUD, Steampunk.
 - **Tous les écrans** : petit téléphone, téléphone couché, tablette, ordinateur, télévision. La mise en page se règle toute seule ; sur téléphone, le menu passe en bas.
+- **Aucun défilement** : ce qui ne tient pas à l'écran passe sur une page suivante, avec les boutons ◀ ▶ ou en glissant le doigt.
 - **Lisible** : gros textes, fort contraste, boutons d'au moins 48 px, état toujours écrit en toutes lettres.
 
 ## Installation
