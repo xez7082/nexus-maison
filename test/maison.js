@@ -37,6 +37,12 @@ window.makeHouse = () => {
   add('sensor.abri_production', '410', { friendly_name: 'Production abri', device_class: 'power', unit_of_measurement: 'W' });
   add('sensor.reserve', '64', { friendly_name: 'Batterie domestique', device_class: 'battery', unit_of_measurement: '%' });
   add('sensor.cachee', '1', { friendly_name: 'Entité masquée' }, 'salon', { reg: { hidden: true } });
+  add('binary_sensor.box', 'on', { friendly_name: 'Box Internet', device_class: 'connectivity' }, null, { noreg: true });
+  add('binary_sensor.serveur', 'off', { friendly_name: 'Serveur', device_class: 'connectivity' }, null, { noreg: true });
+  for (let q = 1; q < 8; q++) add(`device_tracker.poste_${q}`, q % 3 ? 'home' : 'not_home', { friendly_name: `Poste ${q}`, source_type: 'router', ip: `192.0.2.${q}` }, null, { noreg: true });
+  add('sensor.reception', '42.5', { friendly_name: 'Réception', device_class: 'data_rate', unit_of_measurement: 'Mbit/s' }, null, { noreg: true });
+  add('sensor.serveur_cpu', '34', { friendly_name: 'Serveur CPU', unit_of_measurement: '%' }, null, { noreg: true }); add('sensor.serveur_disque', '93', { friendly_name: 'Serveur disque', unit_of_measurement: '%' }, null, { noreg: true });
+  add('update.pont', 'on', { friendly_name: 'Pont Zigbee', title: 'Pont Zigbee', installed_version: '1.0', latest_version: '1.1' }, null, { noreg: true });
   while (Object.keys(h.states).length < 300) add(`automation.a${Object.keys(h.states).length}`, 'on', { friendly_name: 'Automatisation' });
   h.formatEntityState = (s) => { const u = s.attributes.unit_of_measurement, n = Number(s.state), t = { window: { on: 'Ouvert', off: 'Fermé' }, motion: { on: 'Détecté', off: 'Aucun' } }[s.attributes.device_class]; return t?.[s.state] || { locked: 'Verrouillé', unlocked: 'Déverrouillé', disarmed: 'Désarmée' }[s.state] || (u ? (Number.isFinite(n) ? n.toLocaleString('fr-FR') : s.state) + ' ' + u : s.state); };
   return h;

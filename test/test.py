@@ -46,7 +46,7 @@ if(seen.size<els.length)out.push('jamais visible '+(els.length-seen.size));c.tur
     slow = 0; count = {}
     for size in ((1280, 720), (390, 844), (320, 568), (360, 800), (844, 390), (600, 960), (768, 1024), (800, 1280), (1024, 600), (1280, 800), (1920, 1080), (2560, 1440), (3840, 2160)):
         pg.set_viewport_size({'width': size[0], 'height': size[1]})
-        for x in (pages if size[0] in (1280, 390) else ['accueil', 'etages', 'etage-etage', 'piece-chambre', 'piece-entree', 'energie', 'securite', 'batteries', 'reglages']):
+        for x in (pages if size[0] in (1280, 390) else ['accueil', 'lumieres', 'climat', 'reseau', 'maintenance', 'etages', 'etage-etage', 'piece-chambre', 'piece-entree', 'energie', 'securite', 'batteries', 'reglages']):
             go(x); a = pg.evaluate(AUD); ok(f'{size[0]}px {x}', not a['small'] and not a['btn'] and not a['wide'], a) if (a['small'] or a['btn'] or a['wide']) else None
             z = pg.evaluate(SCR); ok(f'{size[0]}x{size[1]} {x} sans défilement', not z, z) if z else None
             count.setdefault(size, []).append(pg.evaluate('card.pages'))
@@ -62,6 +62,10 @@ if(seen.size<els.length)out.push('jamais visible '+(els.length-seen.size));c.tur
     B('Menu', exact=True).click(); shot('tel-menu'); pg.locator('.sheet').get_by_role('button', name='Sécurité').click(); wait(); ok('menu du téléphone', pg.url.endswith('/securite'))
     pg.set_viewport_size({'width': 844, 'height': 390}); wait(); ok('rotation', pg.evaluate("card.getAttribute('format')") == 'moyen' and pg.locator('.menu').is_visible() and not pg.locator('.dock').is_visible())
     pg.set_viewport_size({'width': 1280, 'height': 720}); wait()
+    # nuit, veille, état de la liaison
+    go('accueil'); B('Veille').first.click(); ok('écran de veille', pg.locator('.sleep .clock').inner_text() != ''); pg.locator('.sleep').click(); ok('réveil', pg.locator('.sleep').count() == 0)
+    B('Nuit').first.click(); go('accueil'); ok('mode nuit mémorisé', pg.locator('nexus-maison-card').get_attribute('nuit') is not None); B('Nuit').first.click()
+    pg.evaluate("card.hass={...card.hass,connected:false}"); ok('coupure signalée', 'Hors ligne' in pg.locator('.live').inner_text())
     # commandes
     go('piece-chambre'); t = pg.locator('[data-tog="light.chambre_plafonnier"]'); t.click(); wait()
     ok('allumer une lampe', calls()[0][0] == 'light.turn_on' and 'Allumé' in t.inner_text())
@@ -107,6 +111,10 @@ if(seen.size<els.length)out.push('jamais visible '+(els.length-seen.size));c.tur
     ok('un interrupteur mural compte comme lumière', pg.evaluate("(()=>{card.cfg=card.draft;card.page='piece-salon';card.render();return card.lightsOn(card.house.areas.find(a=>a.id=='salon').ids).includes('switch.interrupteur_salon_mur')})()"))
     go('reglages'); pg.locator('input[type=file]').set_input_files({'name': 'x.json', 'mimeType': 'application/json', 'buffer': b'{"nexus_maison":1,"theme":"nexus","my_rooms":[{"id":"my-x","name":"Cellier","entities":["light.salon_lampe","sensor.absente"]}]}'}); wait()
     ok('import d’un fichier', pg.evaluate("card.draft.my_rooms[0].name") == 'Cellier' and pg.get_by_text('sensor.absente').count() == 1); pg.locator('input[type=file]').set_input_files({'name': 'y.json', 'mimeType': 'application/json', 'buffer': b'{"a":1}'}); wait(); ok('refuse un mauvais fichier', pg.get_by_text('Import impossible').count() == 1)
+    # style Verre néon et nouvelles rubriques
+    pg.evaluate("sessionStorage.cfg=JSON.stringify({strategy:{type:'custom:nexus-maison',theme:'verre'}})"); go('accueil'); shot('verre-accueil')
+    go('reseau'); shot('verre-reseau'); ok('réseau : état écrit', pg.get_by_text('● Connecté').count() >= 5 and pg.get_by_text('○ Déconnecté').count() >= 2)
+    go('maintenance'); ok('maintenance : mise à jour', pg.get_by_text('1.0 → 1.1').count() == 1)
     # garde-fous
     go('reglages'); ok('refuse d’écraser un autre tableau', pg.evaluate("(others.config={views:[]},card.save({}).then(()=>'écrit',e=>e.message))") != 'écrit')
     pg.evaluate("card._hass.user.is_admin=false;card.render()"); ok('réglages réservés aux administrateurs', pg.get_by_text('Seul un administrateur').count() == 1)

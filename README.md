@@ -14,7 +14,10 @@ Un tableau de bord Home Assistant qui construit tout seul les pages de votre mai
 - **Caméras** : une image rafraîchie toutes les 10 secondes, un appui pour le direct.
 - **Énergie, Sécurité, Batteries** : les piles les plus faibles en premier.
 - **Mes pages** : créez une page « Piscine », « Serveur » ou « Voiture » avec les entités de votre choix.
-- **Trois styles sombres** : Sobre, Nexus HUD, Steampunk.
+- **Éclairage, Climat, Multimédia** : toute la maison d'un coup, étage par étage.
+- **Réseau, Systèmes, Maintenance** : appareils connectés, charge des serveurs, mises à jour et appareils muets. Chaque rubrique n'apparaît que si votre maison a de quoi la remplir.
+- **Quatre styles sombres** : Sobre, Nexus HUD, Steampunk, Verre néon (avec votre photo en fond si vous voulez).
+- **Nuit et Veille** : écran assombri, ou grande horloge pour tablette murale.
 - **Tous les écrans** : petit téléphone, téléphone couché, tablette, ordinateur, télévision. La mise en page se règle toute seule ; sur téléphone, le menu passe en bas.
 - **Aucun défilement** : ce qui ne tient pas à l'écran passe sur une page suivante, avec les boutons ◀ ▶ ou en glissant le doigt.
 - **Lisible** : gros textes, fort contraste, boutons d'au moins 48 px, état toujours écrit en toutes lettres.
@@ -44,6 +47,8 @@ Pour choisir à la main :
 Ouvrez **Réglages** dans le menu (compte administrateur), faites vos choix, puis **Enregistrer**.
 
 ![Réglages](images/reglages.png)
+
+![Style Verre néon](images/verre-neon.png)
 
 | Rubrique | À quoi elle sert |
 |---|---|

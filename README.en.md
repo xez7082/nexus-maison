@@ -14,7 +14,9 @@ A Home Assistant dashboard that builds your home's pages by itself, floor by flo
 - Your own pages, with any entity you like.
 - Fits every screen, from small phones to TVs; the menu moves to the bottom on phones.
 - No scrolling: whatever does not fit goes to a next page, with ◀ ▶ buttons or a swipe.
-- Three dark styles, large text, high contrast, 48 px minimum buttons, states always written out.
+- Whole-house lighting, climate and media pages, plus network, systems and maintenance pages when your home has matching entities.
+- Night dimming and a clock standby screen for wall tablets.
+- Four dark styles, including a neon glass look with an optional background photo, large text, high contrast, 48 px minimum buttons, states always written out.
 
 ## Installation
 
