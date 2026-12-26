@@ -30,17 +30,24 @@ with sync_playwright() as p:
     ok('déclarée dans Community dashboards', pg.evaluate("customStrategies.some(s=>s.type=='nexus-maison'&&s.strategyType=='dashboard')"))
     ok('accueil sans défilement en 1280x720', pg.evaluate('document.documentElement.scrollHeight') <= 720, pg.evaluate('document.documentElement.scrollHeight'))
     pages = pg.evaluate('views.map(v=>v.path)'); ok('3 étages, 10 pièces', sum(x.startswith('piece-') for x in pages) == 10 and sum(x.startswith('etage-') for x in pages) == 3)
-    AUD = '''()=>{const o={small:[],btn:[],wide:document.documentElement.scrollWidth>innerWidth,ph:0};const w=(r)=>{for(const e of r.querySelectorAll('*')){if(e.shadowRoot)w(e.shadowRoot);const b=e.getBoundingClientRect();if(!b.width)continue;if([...e.childNodes].some(n=>n.nodeType==3&&n.data.trim())&&parseFloat(getComputedStyle(e).fontSize)<15)o.small.push(e.outerHTML.slice(0,80));if(['BUTTON','SELECT','SUMMARY'].includes(e.tagName)&&b.height<47.5)o.btn.push([b.height,e.outerHTML.slice(0,90)]);if(e.tagName=='BUTTON'&&e.scrollWidth>e.clientWidth+1)o.btn.push(['déborde',e.outerHTML.slice(0,120)])}};w(document);return o}'''
+    AUD = '''()=>{const o={small:[],btn:[],wide:document.documentElement.scrollWidth>innerWidth,ph:0};const w=(r)=>{for(const e of r.querySelectorAll('*')){if(e.shadowRoot)w(e.shadowRoot);const b=e.getBoundingClientRect();if(!b.width)continue;if([...e.childNodes].some(n=>n.nodeType==3&&n.data.trim())&&parseFloat(getComputedStyle(e).fontSize)<15)o.small.push(e.outerHTML.slice(0,80));if(['BUTTON','SELECT','SUMMARY'].includes(e.tagName)&&b.height<47.5)o.btn.push([b.height,e.outerHTML.slice(0,90)]);for(const n of e.childNodes)if(n.nodeType==3&&n.data.trim()&&e.closest('button')){for(const m of n.data.matchAll(/[\\p{L}]{3,12}/gu)){const g=document.createRange();g.setStart(n,m.index);g.setEnd(n,m.index+m[0].length);if(new Set([...g.getClientRects()].map(q=>Math.round(q.top))).size>1)o.btn.push(['mot coupé',m[0]])}}if(e.tagName=='BUTTON'&&e.scrollWidth>e.clientWidth+1)o.btn.push(['déborde',e.outerHTML.slice(0,120)])}};w(document);return o}'''
     slow = 0
-    for size in ((1280, 720), (390, 844)):
+    for size in ((1280, 720), (390, 844), (320, 568), (360, 800), (844, 390), (600, 960), (768, 1024), (800, 1280), (1024, 600), (1280, 800), (1920, 1080), (2560, 1440), (3840, 2160)):
         pg.set_viewport_size({'width': size[0], 'height': size[1]})
-        for x in pages:
+        for x in (pages if size[0] in (1280, 390) else ['accueil', 'etages', 'etage-etage', 'piece-chambre', 'piece-entree', 'energie', 'securite', 'batteries', 'reglages']):
             go(x); a = pg.evaluate(AUD); ok(f'{size[0]}px {x}', not a['small'] and not a['btn'] and not a['wide'], a) if (a['small'] or a['btn'] or a['wide']) else None
             slow = max(slow, pg.evaluate('(()=>{const t=performance.now();card.render();return performance.now()-t})()'))
-            if x in ('accueil', 'piece-chambre') and size[0] == 390: shot('tel-' + x)
+            if x in ('accueil', 'piece-chambre', 'reglages'): shot(f'{size[0]}x{size[1]}-{x}')
+            if x == 'accueil': ok(f'{size[0]}x{size[1]} : accès au menu et à l’accueil', pg.evaluate("[...card.shadowRoot.querySelectorAll('[data-go=accueil]')].some(b=>{const r=b.getBoundingClientRect();return r.width&&r.top>=0&&r.bottom<=innerHeight})"))
     ok('toutes les pages : texte >= 15 px, boutons >= 48 px, rien ne déborde', bad == 0); ok('page construite en moins de 100 ms', slow < 100, slow)
     pg.set_viewport_size({'width': 1280, 'height': 720})
     for x in ('piece-chambre', 'etage-etage', 'etages', 'pieces', 'energie', 'securite', 'batteries', 'non-classes'): go(x); shot(x)
+    # téléphone : barre du bas, menu, rotation
+    pg.set_viewport_size({'width': 390, 'height': 844}); go('piece-chambre'); pg.evaluate('scrollTo(0,99999)'); pg.wait_for_timeout(150)
+    ok('barre du bas et Retour visibles après défilement', pg.locator('.dock').bounding_box()['y'] > 700 and pg.locator('header').bounding_box()['y'] >= 0); shot('tel-bas')
+    B('Menu', exact=True).click(); shot('tel-menu'); pg.locator('.sheet').get_by_role('button', name='Sécurité').click(); wait(); ok('menu du téléphone', pg.url.endswith('/securite'))
+    pg.set_viewport_size({'width': 844, 'height': 390}); wait(); ok('rotation', pg.evaluate("card.getAttribute('format')") == 'moyen' and pg.locator('.menu').is_visible() and not pg.locator('.dock').is_visible())
+    pg.set_viewport_size({'width': 1280, 'height': 720}); wait()
     # commandes
     go('piece-chambre'); t = pg.locator('[data-tog="light.chambre_plafonnier"]'); t.click(); wait()
     ok('allumer une lampe', calls()[0][0] == 'light.turn_on' and 'Allumé' in t.inner_text())
