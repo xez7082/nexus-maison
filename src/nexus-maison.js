@@ -1,5 +1,5 @@
 /*! Nexus Maison - stratégie de tableau de bord Home Assistant - licence MIT */
-const VERSION = '1.2.0';
+const VERSION = '2.0.0';
 const TYPE = 'nexus-maison';
 const FONTS = /*__FONTS__*/ {};
 
@@ -18,7 +18,7 @@ const clone = (o) => JSON.parse(JSON.stringify(o ?? {}));
 const THEMES = { sobre: 'Sobre', nexus: 'Nexus HUD', steampunk: 'Steampunk' };
 const MENU = [
   ['accueil', 'Accueil', 'mdi:home'], ['etages', 'Étages', 'mdi:layers'], ['pieces', 'Pièces', 'mdi:door'],
-  ['energie', 'Énergie', 'mdi:lightning-bolt'], ['securite', 'Sécurité', 'mdi:shield-check'],
+  ['energie', 'Énergie', 'mdi:lightning-bolt'], ['securite', 'Sécurité', 'mdi:shield-check'], ['cameras', 'Caméras', 'mdi:cctv'],
   ['batteries', 'Batteries', 'mdi:battery'], ['reglages', 'Réglages', 'mdi:cog'],
 ];
 const KINDS = {
@@ -37,7 +37,7 @@ const ICONS = {
   'mdi:pool': 'Piscine', 'mdi:hot-tub': 'Spa', 'mdi:layers': 'Étages', 'mdi:lightning-bolt': 'Énergie', 'mdi:solar-power': 'Solaire', 'mdi:battery': 'Batterie',
   'mdi:water': 'Eau', 'mdi:thermometer': 'Température', 'mdi:lightbulb': 'Lampe', 'mdi:power-socket-fr': 'Prise', 'mdi:window-shutter': 'Volet', 'mdi:radiator': 'Radiateur',
   'mdi:fridge': 'Réfrigérateur', 'mdi:television': 'Télévision', 'mdi:speaker': 'Enceinte', 'mdi:server': 'Serveur', 'mdi:car': 'Voiture', 'mdi:trash-can': 'Poubelles',
-  'mdi:shield-check': 'Sécurité', 'mdi:cctv': 'Caméra', 'mdi:robot-vacuum': 'Robot', 'mdi:gauge': 'Compteur', 'mdi:star': 'Favori', 'mdi:cog': 'Réglages',
+  'mdi:shield-check': 'Sécurité', 'mdi:cctv': 'Caméra', 'mdi:robot-vacuum': 'Robot', 'mdi:gauge': 'Compteur', 'mdi:star': 'Favori', 'mdi:cog': 'Réglages', 'mdi:hanger': 'Dressing', 'mdi:saw-blade': 'Atelier', 'mdi:printer-3d': 'Imprimante 3D', 'mdi:silverware-fork-knife': 'Repas', 'mdi:table-furniture': 'Terrasse',
 };
 const WEATHER = {
   'clear-night': ['Nuit claire', 'mdi:weather-night'], cloudy: ['Couvert', 'mdi:weather-cloudy'], fog: ['Brouillard', 'mdi:weather-fog'], hail: ['Grêle', 'mdi:weather-hail'],
@@ -46,6 +46,13 @@ const WEATHER = {
   sunny: ['Ensoleillé', 'mdi:weather-sunny'], windy: ['Venteux', 'mdi:weather-windy'], 'windy-variant': ['Venteux', 'mdi:weather-windy-variant'], exceptional: ['Exceptionnel', 'mdi:alert'],
 };
 const HVAC = { off: 'Arrêt', heat: 'Chauffage', cool: 'Climatisation', heat_cool: 'Chaud / froid', auto: 'Automatique', dry: 'Déshumidifier', fan_only: 'Ventilation' };
+/* Un interrupteur mural pilote souvent une lampe : on le range avec les lumières. */
+const LAMP = /interrupteur|eclairage|lumiere|\blampe|\bled\b|plafonnier|applique|\bspots?\b|guirlande/, NOTLAMP = /indicat|disturb|temoin|verrou|child|permit/;
+/* Icône d'après le nom, quand Home Assistant n'en donne pas. */
+const LOOK = [[/refrig|frigo|fridge/, 'fridge'], [/congel|freezer/, 'snowflake'], [/lave.?linge|washing/, 'washing-machine'], [/seche.?linge|dryer/, 'tumble-dryer'], [/lave.?vaisselle|dishwash/, 'dishwasher'], [/micro.?onde/, 'microwave'], [/four\b|oven|air.?fryer/, 'stove'], [/cafe|delonghi|coffee/, 'coffee-maker'], [/tele|\btv\b/, 'television'], [/barre.?(de.)?son|enceinte|alexa|speaker/, 'speaker'], [/serveur|server|\bnas\b/, 'server'], [/ordinateur|\bpc\b|ecran/, 'monitor'], [/imprimante/, 'printer-3d'], [/chauffe.?eau|boiler/, 'water-boiler'], [/pompe|pump/, 'water-pump'], [/aspirateur|vacuum|l10s/, 'robot-vacuum'], [/tondeuse|mower/, 'robot-mower'], [/camera/, 'cctv'], [/sapin/, 'pine-tree'], [/\bvins?\b/, 'glass-wine'], [/scie|perceuse|etabli/, 'saw-blade'], [/chargeur/, 'battery-charging'], [/chevet|reveil/, 'bed'], [/radiateur|chauffage/, 'radiator'], [/ventil|\bfan\b/, 'fan'], [/\bspa\b|jacuzzi/, 'hot-tub'], [/solaire|beem|panneau/, 'solar-power'], [/cuve|\bibc\b/, 'water'], [/\bled\b/, 'led-strip-variant'], [/jardin|exterieur|terrasse|carport|carsport/, 'outdoor-lamp'], [/routeur|router|\bbox\b/, 'router-wireless']];
+const ROOMS = [['Salle à manger', 'silverware-fork-knife'], ['Salle de bain', 'shower'], ['Chambre', 'bed'], ['Salon', 'sofa'], ['Séjour', 'sofa'], ['Cuisine', 'countertop'], ['Entrée', 'door'], ['Couloir', 'door'], ['Bureau', 'desk'], ['Dressing', 'hanger'], ['WC', 'toilet'], ['Toilettes', 'toilet'], ['Buanderie', 'washing-machine'], ['Garage', 'garage'], ['Atelier', 'saw-blade'], ['Cave', 'glass-wine'], ['Jardin', 'tree', 1], ['Terrasse', 'table-furniture', 1], ['Piscine', 'pool', 1], ['Spa', 'hot-tub', 1], ['Carport', 'car', 1]];
+const roomIcon = (n) => { const x = ROOMS.find((q) => norm(n).includes(norm(q[0]))); return x ? 'mdi:' + x[1] : 'mdi:door'; };
+const watt = (w) => (Math.abs(w) >= 1000 ? nb(w / 1000, 1) + ' kW' : nb(w, 0) + ' W');
 const DANGER = ['smoke', 'gas', 'carbon_monoxide', 'moisture', 'safety', 'problem', 'tamper'];
 const OPENING = ['door', 'window', 'garage_door', 'opening'];
 const MOTION = ['motion', 'occupancy', 'presence', 'moving'];
@@ -75,28 +82,39 @@ function readHouse(hass, cfg) {
   const hidden = new Set(arr(cfg.hidden_entities)), noKind = new Set(arr(cfg.hidden_types)), noArea = new Set(arr(cfg.hidden_areas));
   const items = {}, byArea = {}, batteries = [], dangers = [], placed = new Set();
   const over = cfg.areas || {};
+  const cameras = [];
   for (const id of Object.keys(states)) {
     const r = reg[id];
     if (hidden.has(id) || r?.hidden) continue;
     const domain = id.split('.')[0], dc = states[id].attributes?.device_class;
-    const it = { id, domain, dc, kind: kindOf(domain, dc), area: r?.area_id || devices[r?.device_id]?.area_id || null, cat: r?.entity_category || null, device: r?.device_id || null };
+    if (domain === 'camera') cameras.push(id);
+    const label = norm((states[id].attributes?.friendly_name || '') + ' ' + id).replace(/[_.]/g, ' '), kind = cfg.entities?.[id]?.kind || ((domain === 'switch' || domain === 'input_boolean') && LAMP.test(label) && !NOTLAMP.test(label) && !IMPORTANT.test(label) ? 'lights' : kindOf(domain, dc));
+    const it = { id, domain, dc, kind, label, area: r?.area_id || devices[r?.device_id]?.area_id || null, cat: r?.entity_category || null, device: r?.device_id || null };
     items[id] = it;
     /* Les piles sont souvent classées « diagnostic » : on les garde pour la page Batteries. */
     if (dc === 'battery' && (domain === 'sensor' || domain === 'binary_sensor')) batteries.push(id);
     if (domain === 'binary_sensor' && DANGER.includes(dc)) dangers.push(id);
   }
+  /* Pièces créées dans Nexus Maison : fusionnées avec celles de Home Assistant si elles portent le même nom. */
+  const real = Object.values(hass.areas || {}), extra = [];
+  for (const m of arr(cfg.my_rooms)) {
+    const same = real.find((a) => norm(a.name) === norm(m.name)), id = same ? same.area_id : m.id;
+    if (!same) extra.push({ area_id: id, name: m.name, icon: m.icon || roomIcon(m.name), floor_id: m.floor || null, mine: true });
+    byArea[id] = [...(byArea[id] || []), ...arr(m.entities).filter((e) => states[e] && !hidden.has(e) && !placed.has(e))];
+    byArea[id].forEach((e) => placed.add(e));
+  }
   for (const a of Object.keys(over)) {
-    byArea[a] = arr(over[a]?.add).filter((id) => states[id] && !hidden.has(id));
+    byArea[a] = [...new Set([...(byArea[a] || []), ...arr(over[a]?.add).filter((id) => states[id] && !hidden.has(id))])];
     byArea[a].forEach((id) => placed.add(id));
   }
   for (const it of Object.values(items)) {
-    if (!it.area || it.cat || !it.kind || noKind.has(it.kind) || it.dc === 'battery') continue;
+    if (!it.area || placed.has(it.id) || it.cat || !it.kind || noKind.has(it.kind) || it.dc === 'battery') continue;
     const list = (byArea[it.area] ||= []);
     if (!list.includes(it.id)) list.push(it.id);
   }
   const rank = new Map(arr(cfg.area_order).map((a, i) => [a, i]));
-  const all = Object.values(hass.areas || {}).map((a, i) => ({
-    id: a.area_id, name: over[a.area_id]?.name || a.name, icon: over[a.area_id]?.icon || a.icon || 'mdi:door', floor: a.floor_id || null, hidden: noArea.has(a.area_id), i, ha: a,
+  const all = [...real, ...extra].map((a, i) => ({
+    id: a.area_id, name: over[a.area_id]?.name || a.name, icon: over[a.area_id]?.icon || a.icon || roomIcon(a.name), floor: a.floor_id || null, mine: a.mine, hidden: noArea.has(a.area_id), i, ha: a,
   })).sort((x, y) => (rank.get(x.id) ?? 1000 + x.i) - (rank.get(y.id) ?? 1000 + y.i));
   const areas = all.filter((a) => !a.hidden);
   for (const a of all) {
@@ -106,13 +124,46 @@ function readHouse(hass, cfg) {
     a.hum = pick(over[a.id]?.humidity, a.ha.humidity_entity_id, 'humidity');
     a.ids = list;
   }
-  const floors = Object.values(hass.floors || {}).map((f, i) => ({ id: f.floor_id, name: f.name, level: f.level, i }))
+  const live = areas.filter((a) => a.ids.length || !real.length || !arr(cfg.my_rooms).length);
+  const floors = [...Object.values(hass.floors || {}), ...arr(cfg.my_floors).map((f) => ({ floor_id: f.id, name: f.name, level: f.level }))].map((f, i) => ({ id: f.floor_id, name: f.name, level: f.level, i }))
     .sort((x, y) => (y.level ?? -99) - (x.level ?? -99) || x.i - y.i)
-    .map((f) => ({ ...f, areas: areas.filter((a) => a.floor === f.id) })).filter((f) => f.areas.length);
-  const known = new Set(floors.map((f) => f.id)), loose = areas.filter((a) => !known.has(a.floor));
+    .map((f) => ({ ...f, areas: live.filter((a) => a.floor === f.id) })).filter((f) => f.areas.length);
+  const known = new Set(floors.map((f) => f.id)), loose = live.filter((a) => !known.has(a.floor));
   if (loose.length) floors.push({ id: '_autres', name: floors.length ? 'Autres pièces' : 'Pièces', areas: loose });
   const unsorted = Object.values(items).filter((it) => !it.area && !it.cat && it.kind && !noKind.has(it.kind) && it.dc !== 'battery' && !placed.has(it.id) && !['scene', 'script'].includes(it.domain)).map((it) => it.id);
-  return { items, all, areas, floors, batteries, dangers, unsorted };
+  return { items, all, areas: live, floors, batteries, dangers, unsorted, cameras };
+}
+/* Range les entités sans pièce d'après leur nom, et propose les capteurs d'énergie. */
+function autoSetup(hass, cfg) {
+  const c = clone(cfg), h = readHouse(hass, c), word = (l, n) => (' ' + l + ' ').includes(' ' + n + ' '), done = { rooms: 0, placed: 0, energy: 0 };
+  const alias = (n) => [norm(n), ...({ 'salle de bain': ['sdb', 'salle de bains'], wc: ['toilettes'], garage: ['carport'] }[norm(n)] || []), norm(n).replace(/^chambre /, 'ch ')];
+  const homes = h.all.map((a) => ({ id: a.id, names: alias(a.name) }));
+  const best = (l) => homes.flatMap((a) => a.names.filter((n) => word(l, n)).map((n) => [n.length, a])).sort((x, y) => y[0] - x[0])[0]?.[1];
+  for (const id of h.unsorted) {
+    const l = h.items[id].label;
+    let a = best(l);
+    if (!a) {
+      const k = ROOMS.find((x) => word(l, norm(x[0])));
+      if (!k) continue;
+      const rid = 'my-' + norm(k[0]).replace(/[^a-z0-9]+/g, '-');
+      if (k[2] && !arr(c.my_floors).some((f) => f.id === 'my-exterieur')) c.my_floors = [...arr(c.my_floors), { id: 'my-exterieur', name: 'Extérieur', level: -9 }];
+      c.my_rooms = [...arr(c.my_rooms), { id: rid, name: k[0], icon: 'mdi:' + k[1], ...(k[2] ? { floor: 'my-exterieur' } : {}), entities: [] }];
+      a = { id: rid, names: alias(k[0]) }; homes.push(a); done.rooms++;
+    }
+    const mine = arr(c.my_rooms).find((m) => m.id === a.id);
+    if (mine) mine.entities = [...arr(mine.entities), id]; else { c.areas ||= {}; c.areas[a.id] = { ...c.areas[a.id], add: [...arr(c.areas[a.id]?.add), id] }; }
+    done.placed++;
+  }
+  const S = hass.states, I = Object.values(h.items).filter((i) => i.domain === 'sensor' && !dead(S[i.id])), W = I.filter((i) => ['W', 'kW'].includes(S[i.id].attributes.unit_of_measurement)), P = I.filter((i) => S[i.id].attributes.unit_of_measurement === '%');
+  const part = /ndeg|entree|phase|string|canal|channel|mppt|\bdc\b|\bpv\d|max|crete|prevision|forecast|surplus|export|objectif|taux|rendement/;
+  const pick = (list, yes, no, many) => { const m = list.filter((i) => yes.test(i.label) && !part.test(i.label) && !no.test(i.label)), t = m.find((i) => /total/.test(i.label)); return t ? [t.id] : m.slice(0, many).map((i) => i.id); };
+  const bat = /batter|marstek|storcube|powerwall|\bsoc\b/, none = /(?!)/;
+  const found = {
+    solar: pick(W, /solaire|solar|photovolt|\bpv\b|onduleur|inverter|beem/, bat, 6), house: pick(W, /(conso|consommation).*(maison|totale?|temps reel|instant)|(home|house).*(power|consumption|load)/, /nuit|jour|reseau/, 1),
+    grid: pick(W, /reseau|\bgrid\b|linky|soutir/, bat, 1), battery_power: pick(W, bat, /solaire|solar|grid/, 3), battery_level: pick(P, /state of charge|\bsoc\b|(marstek|storcube|powerwall).*(niveau|level|batter)|niveau batterie (total|storcube|domest)|batterie domest/, none, 4),
+  };
+  for (const k of Object.keys(found)) if (!arr(c.energy?.[k]).length && found[k].length) { c.energy ||= {}; c.energy[k] = found[k]; done.energy += found[k].length; }
+  return [c, done];
 }
 function menuOf(cfg) {
   const pages = arr(cfg.pages).map((p) => [`page-${p.id}`, p.name || 'Ma page', p.icon || 'mdi:star']);
@@ -123,15 +174,15 @@ function menuOf(cfg) {
 
 /* ------------------------------------------------------------------ style */
 const CSS = `
-:host{display:block;--bg:#131518;--p:#23272c;--ink:#fff;--sub:#cdd2d8;--a:#9cc4ff;--aink:#0b1a30;--line:#6b7580;--lit:#ffe08a;--r:16px;--roof:#343a41;--hd:'NM Atkinson',Verdana,sans-serif;--tex:none}
-:host([theme=nexus]){--bg:#06121a;--p:#0c2331;--ink:#effaff;--sub:#b0d3df;--a:#55e0ff;--aink:#04161e;--line:#3f7a90;--lit:#ffd84f;--r:4px;--roof:#12384b;--hd:'NM Chakra','NM Atkinson',sans-serif;--tex:linear-gradient(var(--a),var(--a)) 0 0/22px 3px no-repeat,linear-gradient(var(--a),var(--a)) 0 0/3px 22px no-repeat}
-:host([theme=steampunk]){--bg:#1a100a;--p:#352213;--ink:#fff3dc;--sub:#e6cba2;--a:#eeb261;--aink:#241405;--line:#a87238;--lit:#ffdc7d;--r:12px;--roof:#7c4a22;--hd:'NM Zilla','NM Atkinson',serif;--tex:radial-gradient(circle at 9px 9px,#e6b36c 3px,transparent 4px),radial-gradient(circle at calc(100% - 9px) 9px,#e6b36c 3px,transparent 4px),radial-gradient(circle at 9px calc(100% - 9px),#e6b36c 3px,transparent 4px),radial-gradient(circle at calc(100% - 9px) calc(100% - 9px),#e6b36c 3px,transparent 4px)}
+:host{display:block;--bgx:radial-gradient(circle at 70% 0,#263040,transparent 60%);--bg:#131518;--p:#23272c;--ink:#fff;--sub:#cdd2d8;--a:#9cc4ff;--aink:#0b1a30;--line:#6b7580;--lit:#ffe08a;--r:16px;--roof:#343a41;--hd:'NM Atkinson',Verdana,sans-serif;--tex:none}
+:host([theme=nexus]){--bgx:linear-gradient(#0d2a38 1px,transparent 1px) 0 0/100% 44px,linear-gradient(90deg,#0d2a38 1px,transparent 1px) 0 0/44px 100%;--bg:#06121a;--p:#0c2331;--ink:#effaff;--sub:#b0d3df;--a:#55e0ff;--aink:#04161e;--line:#3f7a90;--lit:#ffd84f;--r:4px;--roof:#12384b;--hd:'NM Chakra','NM Atkinson',sans-serif;--tex:linear-gradient(var(--a),var(--a)) 0 0/22px 3px no-repeat,linear-gradient(var(--a),var(--a)) 0 0/3px 22px no-repeat}
+:host([theme=steampunk]){--bgx:radial-gradient(circle at 75% 10%,#4a2d16,transparent 55%),repeating-linear-gradient(90deg,#20140c 0 118px,#130b06 118px 120px);--bg:#1a100a;--p:#352213;--ink:#fff3dc;--sub:#e6cba2;--a:#eeb261;--aink:#241405;--line:#a87238;--lit:#ffdc7d;--r:12px;--roof:#7c4a22;--hd:'NM Zilla','NM Atkinson',serif;--tex:radial-gradient(circle at 9px 9px,#e6b36c 3px,transparent 4px),radial-gradient(circle at calc(100% - 9px) 9px,#e6b36c 3px,transparent 4px),radial-gradient(circle at 9px calc(100% - 9px),#e6b36c 3px,transparent 4px),radial-gradient(circle at calc(100% - 9px) calc(100% - 9px),#e6b36c 3px,transparent 4px)}
 *{box-sizing:border-box;min-width:0}
 .nm{background:var(--bg);color:var(--ink);font:18px/1.3 'NM Atkinson',Verdana,sans-serif;font-variant-numeric:lining-nums;color-scheme:dark;overflow-wrap:break-word}
 h1,h2,h3,p{margin:0}h1,h2,h3,.hd{font-family:var(--hd);font-weight:700;line-height:1.1;font-variant-numeric:lining-nums}
 h1{font-size:32px;flex:1 1 220px;padding-left:8px}h2,h3{font-size:20px;color:var(--a)}
 .p{background:var(--tex),var(--p);border:1px solid var(--line);border-radius:var(--r);padding:12px 16px}
-button,select,input[type=text],input[type=search]{font:700 18px/1.2 'NM Atkinson',Verdana,sans-serif;color:var(--ink);background:var(--p);border:2px solid var(--line);border-radius:var(--r);min-height:48px;padding:6px 12px;margin:0;max-width:100%}
+button,select,input[type=text],input[type=search],input[type=file]{font:700 18px/1.2 'NM Atkinson',Verdana,sans-serif;color:var(--ink);background:var(--p);border:2px solid var(--line);border-radius:var(--r);min-height:48px;padding:6px 12px;margin:0;max-width:100%}
 button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 button.big,select.big{min-height:60px}button.on{background:var(--a);color:var(--aink);border-color:var(--a)}button.lit{background:var(--lit);color:#1c1400;border-color:var(--lit)}
 button:disabled{cursor:not-allowed;border-style:dashed;color:var(--sub)}
@@ -140,15 +191,16 @@ input[type=range]{width:100%;height:48px;margin:0;accent-color:var(--a);cursor:p
 .s{color:var(--sub)}.row{display:flex;align-items:center;gap:10px}.row>.g{flex:1}.col{display:flex;flex-direction:column;gap:10px}
 .line{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:52px;padding:6px 2px;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;text-align:left;font-weight:400}
 .line strong{text-align:right}.sec>div:last-child>.line,.sec>.line:last-child{border-bottom:0}
-.line .g{flex:1}.bad{flex:none;border:2px dashed var(--lit);border-radius:4px;padding:3px 8px;font-weight:700;white-space:nowrap}
+.line .g{flex:1}.ic{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--bg);border:2px solid var(--line);color:var(--sub)}.ic.on{background:var(--lit);color:#1c1400;border-color:var(--lit);box-shadow:0 0 18px var(--lit)}.ic.act{background:var(--a);color:var(--aink);border-color:var(--a);box-shadow:0 0 16px var(--a)}.ic.al{border-color:#ff9d5c;color:#ffb688;box-shadow:0 0 14px #ff9d5c}
+.bad{flex:none;border:2px dashed var(--lit);border-radius:4px;padding:3px 8px;font-weight:700;white-space:nowrap}
 .three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.three button{padding:4px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:10px}
 `;
 const CARD_CSS = `
 :host{--z:1;--vh:600px;overflow:hidden}
-.nm{zoom:var(--z);height:var(--vh);display:flex;overflow:hidden;position:relative}
+.nm{background:var(--bgx),var(--bg);zoom:var(--z);height:var(--vh);display:flex;overflow:hidden;position:relative}
 .menu{flex:0 0 206px;overflow:hidden;padding:14px 16px;background:var(--p);border-right:1px solid var(--line)}
-.menu .t{font-size:25px;line-height:1.1;height:56px;overflow:hidden}.menu .l{display:grid;gap:8px}
+.menu .ttl{font-size:25px;line-height:1.1;height:56px;overflow:hidden}.menu .l{display:grid;gap:8px}
 .menu button{height:62px;display:flex;align-items:center;gap:12px;text-align:left;font-size:20px}.menu [hidden],.pager[hidden]{display:none!important}
 .dock{display:none}.sheet{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:8px}.sheet button{min-height:56px;display:flex;align-items:center;gap:8px;text-align:left}
 main{flex:1;padding:0 16px 14px;display:flex;flex-direction:column;gap:10px;position:relative}
@@ -157,7 +209,7 @@ header .choix{display:none;flex:1;min-height:52px;font-size:20px}
 /* Les pages : le contenu coule en colonnes, on tourne les pages au lieu de défiler. */
 .body{flex:1;min-height:0;overflow:hidden;touch-action:pan-y pinch-zoom}.flow{height:100%;column-gap:14px}
 .flow>*{margin:0 0 10px}.flow h2,.flow h3{break-after:avoid;margin-bottom:8px}.flow section.p:not(.sec),.flow .line,.flow .row,.flow button,.flow .floor,.flow p{break-inside:avoid}.flow .floor{margin-bottom:12px}
-.flow .p{-webkit-box-decoration-break:clone;box-decoration-break:clone}.flow .full{width:100%;display:block;margin-bottom:10px}.flow .full.row{display:flex}
+.flow .p{-webkit-box-decoration-break:clone;box-decoration-break:clone}.flow .full{width:100%;display:block;margin-bottom:10px}.flow .full.row{display:flex}:host([format=large]) .flow .wide,:host([format=moyen]:not([bas])) .flow .wide{column-span:all}.flow .wide{margin-bottom:10px}:host([bas]) .flow .flux svg{max-height:120px}
 .pager{display:flex;align-items:center;gap:8px;position:absolute;top:12px;right:16px}.pager button{width:72px;min-height:60px;font-size:24px;padding:0}.pager strong{min-width:64px;text-align:center;font-size:20px;white-space:nowrap}
 .pager button:not(:disabled){background:var(--a);color:var(--aink);border-color:var(--a)}
 :host([tourne]) header{padding-right:246px}
@@ -167,14 +219,27 @@ header .choix{display:none;flex:1;min-height:52px;font-size:20px}
 .house{flex:1;display:flex;flex-direction:column;gap:8px;border:3px solid var(--roof);padding:8px}
 .floor{flex:1;display:flex;flex-wrap:wrap;gap:8px}.house .floor{margin:0!important}.floor>.n{flex:0 1 132px;display:flex;flex-direction:column;justify-content:space-between;gap:6px}.floor .n h2{margin:0}
 .floor .n button{padding:6px 4px}.rooms{flex:5 1 280px;display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:8px}
-.rooms>div{display:grid}.room{min-height:96px;text-align:left;display:flex;flex-direction:column;justify-content:space-between;gap:2px;padding:8px}
-.room b{font:700 25px/1.1 var(--hd)}.room span:last-child{font-weight:400}
+.rooms>div{display:grid}.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}.tiles>div{display:grid;break-inside:avoid}
+.t{text-align:left;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:6px 8px;min-height:116px;padding:10px;background:var(--tex),var(--p);width:100%}
+.t .tn{grid-column:1/-1;font-size:18px;overflow-wrap:break-word}.t .ts{font-weight:700;font-size:17px;text-align:right;color:var(--sub)}.t.lamp{border-color:var(--lit)}.t.lamp .ts{color:var(--lit)}.t.act{border-color:var(--a)}.t.act .ts{color:var(--a)}.t.open{border-color:#ff9d5c}.t.open .ts{color:#ffb688}.t .bad{grid-column:1/-1;font-size:16px;justify-self:start}
+.gz{display:block;text-align:center;min-height:116px;padding:8px}.gz svg{width:100%;max-width:120px;display:block;margin:0 auto}.gz b{font:700 24px/1 var(--hd);display:block;margin-top:-22px}.gz span{display:block;font-size:17px;margin-top:6px}
+.st{display:flex;gap:6px;align-items:center;font-weight:700;font-size:17px;min-height:24px}.st i{font-style:normal;display:inline-flex;align-items:center;gap:2px}
+.chips{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px}.chips>div{display:grid}.chips button{display:flex;align-items:center;gap:10px;min-height:60px;text-align:left;padding:4px 12px}.chips span{line-height:1.15}.chips small{display:block;font-size:16px;font-weight:400;color:var(--sub);max-height:19px;overflow:hidden}
+.flux{padding:6px 10px!important}.flux svg{display:block;width:100%;height:auto;max-height:170px}.flux text{font-family:'NM Atkinson',Verdana,sans-serif;fill:var(--ink)}.flux .v{font:700 24px var(--hd)}.flux .l{font-size:17px;fill:var(--sub)}.flux .w2{display:none}:host([format=tel]) .flux .w1{display:none}:host([format=tel]) .flux .w2{display:block;max-height:none}
+.home[data-m=pages] .flux .w1{display:none}.home[data-m=pages] .flux .w2{display:block;max-height:230px}
+.flux path.f{fill:none;stroke:var(--line);stroke-width:5}.flux path.m{fill:none;stroke-width:6;stroke-linecap:round;stroke-dasharray:1 18;animation:run linear infinite}@keyframes run{to{stroke-dashoffset:-190}}
+:host([calme]) .flux path.m{animation:none}@media(prefers-reduced-motion:reduce){.flux path.m{animation:none}}
+.row.fit{flex-wrap:wrap}.row.fit .line{flex:1 1 0;min-width:min-content;width:auto}
+.cam{display:block;width:100%;padding:0;overflow:hidden;margin-bottom:12px;break-inside:avoid}.cam img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#000}.cam span{display:block;padding:10px;text-align:left}
+.dial{display:flex;align-items:center;gap:12px;margin:4px 0}.dial svg{width:132px;flex:none}.dial .k{display:grid;gap:8px;flex:1}
+.room{min-height:88px;text-align:left;display:flex;flex-direction:column;justify-content:space-between;gap:2px;padding:8px}
+.room .n1{line-height:1.1}.room .ic{width:32px;height:32px;box-shadow:none}.room .n2{display:flex;align-items:center;gap:2px 6px;flex-wrap:wrap}.room .st{margin-left:auto}.room b{font:700 23px/1.1 var(--hd);white-space:nowrap}.room.lit .ic{background:#fff3;border-color:#1c1400;color:#1c1400}
 .sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}.sum>div{display:grid}.sum button{text-align:left;font-weight:400;padding:12px 16px;display:flex;flex-direction:column;justify-content:flex-start}.sum strong{font-size:21px;display:block;margin:4px 0}
 .sum .s{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.home[data-m=serre] .roof{height:20px}.home[data-m=serre] .grand{font-size:52px}.home[data-m=serre] .room{min-height:76px;padding:4px 8px}.home[data-m=serre] .p{padding:8px 12px!important}.home[data-m=serre] .col{gap:8px}.home[data-m=serre] .sum .s{-webkit-line-clamp:1}.home[data-m=serre] .sum button{padding:8px 14px}.home[data-m=serre] .line{min-height:48px}.home[data-m=serre] .house{gap:5px;padding:6px}
+.home[data-m=serre] .roof{height:20px}.home[data-m=serre] .grand{font-size:52px}.home[data-m=serre] .room{min-height:66px;padding:4px 8px}.home[data-m=serre] .room .ic{display:none}.home[data-m=serre] .flux svg{max-height:112px}.home[data-m=serre] .flux{padding:2px 8px!important}.home[data-m=serre] .rooms{grid-template-columns:repeat(auto-fit,minmax(104px,1fr))}.home[data-m=serre] .chips button{min-height:50px}.home[data-m=serre] .chips small{display:none}.home[data-m=serre] .floor>.n{gap:1px;flex-basis:150px}.home[data-m=serre] .floor h2{font-size:17px;white-space:nowrap}.home[data-m=serre] .room .n1,.home[data-m=serre] .room .n2 b{font-size:18px}.home[data-m=serre] .room .n2{flex-wrap:nowrap;gap:2px}.home[data-m=serre] .room{padding:4px 6px}.home[data-m=serre] .st{gap:1px}.home[data-m=serre] .st i span{display:none}.home[data-m=serre] .st i.x{display:none}.home[data-m=serre] .st ha-icon{--mdc-icon-size:18px!important}.home[data-m=serre] .floor{gap:6px}.home[data-m=serre] .p{padding:8px 12px!important}.home[data-m=serre] .col{gap:8px}.home[data-m=serre] .sum .s{-webkit-line-clamp:1}.home[data-m=serre] .sum button{padding:8px 14px}.home[data-m=serre] .line{min-height:48px}.home[data-m=serre] .house{gap:5px;padding:6px}
 .home[data-m=pages]{display:block}.home[data-m=pages] .col,.home[data-m=pages] .house,.home[data-m=pages] .plan{display:block!important}.home[data-m=pages] .roof{display:none}.home[data-m=pages] .house{border:0;padding:0}
-.home[data-m=pages] .col>*,.home[data-m=pages] .floor{margin:0 0 12px!important;break-inside:avoid}.home[data-m=pages] .sum{grid-template-columns:1fr}.home[data-m=pages] .grand{font-size:60px!important}.home[data-m=pages] .plan{break-inside:auto!important}.home[data-m=pages] .floor{border:2px solid var(--roof);border-radius:var(--r);padding:8px}
-.home[data-m=pages] .n{flex:1 1 100%;flex-direction:row;align-items:center}.home[data-m=pages] .n button{padding:6px 14px}.home[data-m=pages] .rooms{flex-basis:100%}.home[data-m=pages] .sum{break-inside:auto!important}.home[data-m=pages] .sum>div{break-inside:avoid}
+.home[data-m=pages] .col>*,.home[data-m=pages] .floor{margin:0 0 12px!important;break-inside:avoid}.home[data-m=pages] .chips{grid-template-columns:1fr}.home[data-m=pages] .grand{font-size:60px!important}.home[data-m=pages] .plan{break-inside:auto!important}.home[data-m=pages] .floor{border:2px solid var(--roof);border-radius:var(--r);padding:8px}
+.home[data-m=pages] .n{flex:1 1 100%;flex-direction:row;align-items:center}.home[data-m=pages] .n button{padding:6px 14px}.home[data-m=pages] .rooms{flex-basis:100%}
 .warn{border:3px solid var(--lit)!important}
 .tabs{display:flex;gap:8px}.tabs button{flex:1 1 0;min-height:52px}
 .sw{width:124px;min-height:60px;flex:none}.bar{height:22px;border:2px solid var(--line);border-radius:6px;overflow:hidden;background:var(--bg)}.bar i{display:block;height:100%;background:var(--a)}
@@ -184,7 +249,7 @@ header .choix{display:none;flex:1;min-height:52px;font-size:20px}
 .veil .ok button{flex:1 1 180px;min-height:68px;font-size:21px}
 .grand{font-size:80px}.save-bar{padding:8px 12px}
 /* Format moyen : petites tablettes et téléphones couchés, menu étroit */
-:host([format=moyen]) .menu{flex-basis:112px;padding:10px 8px}:host([format=moyen]) .menu .t{display:none}:host([format=moyen]) .menu .l{gap:7px}
+:host([format=moyen]) .menu{flex-basis:112px;padding:10px 8px}:host([format=moyen]) .menu .ttl{display:none}:host([format=moyen]) .menu .l{gap:7px}
 :host([format=moyen]) .menu button{flex-direction:column;justify-content:center;text-align:center;gap:2px;font-size:16px;padding:4px 2px;height:64px}
 :host([format=moyen]) .floor>.n{flex:1 1 100%;flex-direction:row;align-items:center}:host([format=moyen]) .floor>.n button{padding:6px 14px}:host([format=moyen]) .rooms{flex-basis:100%}
 :host([format=moyen][etroit]) .home:not([data-m=pages])>.l{flex-basis:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
@@ -239,8 +304,9 @@ class NexusMaisonCard extends HTMLElement {
     this.onSize = () => this.fit();
     window.addEventListener('resize', this.onSize);
     this.fit();
+    document.fonts?.ready.then(() => this.isConnected && this.paginate());
   }
-  disconnectedCallback() { this.sizer?.disconnect(); window.removeEventListener('resize', this.onSize); clearInterval(this.clock); clearTimeout(this.wait); clearTimeout(this.tt); this.wait = null; }
+  disconnectedCallback() { this.sizer?.disconnect(); window.removeEventListener('resize', this.onSize); clearInterval(this.eye); clearInterval(this.clock); clearTimeout(this.wait); clearTimeout(this.tt); this.wait = null; }
   /* La place réellement disponible compte, pas le type d'appareil : le menu latéral de Home Assistant est déduit. */
   fit() {
     const w = this.clientWidth || window.innerWidth, h = window.innerHeight, low = h < 500;
@@ -331,6 +397,8 @@ class NexusMaisonCard extends HTMLElement {
     out = out.replace(/^[\s\-–:]+|[\s\-–:]+$/g, '').replace(/\s+(de la|du|de|des)$/i, '');
     return out ? out[0].toUpperCase() + out.slice(1) : n;
   }
+  /* Nom avec sa pièce, pour les listes qui mélangent toute la maison. */
+  longName(id) { const n = this.name(id), a = this.house.areas.find((x) => x.ids.includes(id)); return a && !norm(n).includes(norm(a.name)) ? `${a.name} · ${n}` : n; }
   val(id) {
     const s = this.st(id);
     if (!s) return 'Introuvable';
@@ -344,6 +412,25 @@ class NexusMaisonCard extends HTMLElement {
   needAsk(id) { const c = this.cfg.entities?.[id]?.confirm; return c ?? IMPORTANT.test(norm(this.name(id) + ' ' + id)); }
 
   /* Un bloc = un morceau de page qui se redessine seul quand une de ses entités change. */
+  iconOf(id) {
+    const s = this.st(id), it = this.house.items[id], on = s?.state === 'on', a = s?.attributes || {}, mine = this.cfg.entities?.[id]?.icon || this._hass.entities?.[id]?.icon || a.icon;
+    if (mine) return mine;
+    const l = norm(this.name(id) + ' ' + id).replace(/[_.]/g, ' '), k = it?.kind;
+    if (k === 'openings') return a.device_class === 'window' || /fenetre|window/.test(l) ? (on ? 'mdi:window-open-variant' : 'mdi:window-closed-variant') : a.device_class === 'garage_door' ? (on ? 'mdi:garage-open' : 'mdi:garage') : on ? 'mdi:door-open' : 'mdi:door-closed';
+    if (k === 'motion') return on ? 'mdi:run' : 'mdi:motion-sensor';
+    const by = { smoke: 'smoke-detector', moisture: 'water-alert', gas: 'gas-cylinder', power: 'flash', energy: 'lightning-bolt', battery: 'battery', illuminance: 'brightness-5', pressure: 'gauge', carbon_dioxide: 'molecule-co2', temperature: 'thermometer', humidity: 'water-percent', voltage: 'sine-wave', current: 'current-ac' }[a.device_class];
+    if (by) return 'mdi:' + by;
+    const hit = LOOK.find(([re]) => re.test(l));
+    if (hit) return 'mdi:' + hit[1];
+    return { lights: on ? 'mdi:lightbulb-on' : 'mdi:lightbulb', plugs: 'mdi:power-socket-fr', covers: 'mdi:window-shutter', climate: 'mdi:radiator', media: 'mdi:speaker', security: 'mdi:lock', controls: 'mdi:play-circle' }[k] || 'mdi:gauge';
+  }
+  /* Tuile à icône : un appui commande, un appui long ouvre le détail. */
+  T(id, area, { cls = '', ring = '', state, act, html }) {
+    const s = this.st(id), off = !s || s.state === 'unavailable';
+    return `<button class="t ${off ? '' : cls}" data-${off ? 'more' : act}="${esc(id)}" data-long="${esc(id)}" data-k="t"${act === 'tog' && !off ? ` aria-pressed="${s.state === 'on'}"` : ''}><span class="ic ${off ? '' : ring}">${icon(this.iconOf(id), 30)}</span><span class="ts">${off ? '' : esc(state)}</span><span class="tn">${esc(this.name(id, area))}</span>${off ? '<span class="bad">✕ Indisponible</span>' : html || ''}</button>`;
+  }
+  arc(v, lo, hi, col) { const L = 126, p = Math.max(0, Math.min(1, (v - lo) / (hi - lo))); return `<svg viewBox="0 0 100 56" aria-hidden="true"><path d="M10 50a40 40 0 0 1 80 0" fill="none" stroke="var(--line)" stroke-width="9" stroke-linecap="round"/><path d="M10 50a40 40 0 0 1 80 0" fill="none" stroke="${col}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${(L * p).toFixed(1)} 200"/></svg>`; }
+  heat(t) { return t < 5 ? '#7fb8ff' : t < 17 ? '#7fe0ff' : t < 23 ? '#8ce99a' : t < 27 ? '#ffd45e' : '#ff8f5c'; }
   B(ids, fn, cls = '') {
     const k = this.blocks.length, html = fn();
     this.blocks.push({ ids, fn, html, seen: ids.map((i) => this.st(i)) });
@@ -402,7 +489,8 @@ class NexusMaisonCard extends HTMLElement {
       this.listen();
     }
     this.setAttribute('theme', THEMES[this.cfg.theme] ? this.cfg.theme : 'sobre');
-    const [title, body, top, pick] = this.content(), menu = menuOf(this.cfg).filter((m) => !m.hidden);
+    const [title, body, top, pick] = this.content(), menu = menuOf(this.cfg).filter((m) => !m.hidden && (m.id !== 'cameras' || this.house.cameras.length));
+    this.toggleAttribute('calme', this.cfg.motion === false);
     const cur = this.page.startsWith('piece-') || this.page === 'non-classes' ? 'pieces' : this.page.startsWith('etage-') ? 'etages' : this.page;
     const item = (m, size) => `<button data-go="${esc(m.id)}" class="${m.id === cur ? 'on' : ''}"${m.id === cur ? ' aria-current="page"' : ''}>${icon(m.icon, size)}<span>${esc(m.name)}</span></button>`;
     /* Sur téléphone : Accueil, deux raccourcis (les premiers du menu), puis le menu complet. */
@@ -416,11 +504,12 @@ class NexusMaisonCard extends HTMLElement {
       o.querySelector('.sheet button').focus({ preventScroll: true });
     };
     this.root.innerHTML = `
-<nav class="menu" aria-label="Menu principal"><div class="hd t">${esc(this.cfg.title || 'Nexus Maison')}</div><div class="l">${menu.map((m) => item(m, 30)).join('')}<button data-menu="1" hidden>${icon('mdi:menu', 30)}<span>Plus</span></button></div></nav>
+<nav class="menu" aria-label="Menu principal"><div class="hd ttl">${esc(this.cfg.title || 'Nexus Maison')}</div><div class="l">${menu.map((m) => item(m, 30)).join('')}<button data-menu="1" hidden>${icon('mdi:menu', 30)}<span>Plus</span></button></div></nav>
 <main><header><button data-go="${esc(this.parent())}">← Retour</button><button class="ho" data-go="accueil">Accueil</button>${pick || ''}<h1>${title.includes(' › ') ? `<span class="et">${esc(title.split(' › ')[0])} › </span>${esc(title.split(' › ').slice(1).join(' › '))}` : esc(title)}</h1>${this.page === 'accueil' ? '' : '<span class="hd clock"></span>'}</header>${top || ''}<div class="body">${body}</div><div class="pager" hidden><button data-pg="-1" aria-label="Page précédente">◀</button><strong role="status"></strong><button data-pg="1" aria-label="Page suivante">▶</button></div></main><nav class="dock" aria-label="Raccourcis">${dock.map((m) => item(m, 28)).join('')}<button data-menu="1" class="${dock.some((m) => m.id === cur) ? '' : 'on'}">${icon('mdi:menu', 28)}<span>Menu</span></button></nav><div class="over"></div>`;
     this.tick();
     if (this.page === 'reglages') this.mountEditor();
-    if (this.page === 'energie') this.loadEnergy();
+    if (this.page === 'energie' || this.page === 'accueil') this.loadEnergy();
+    if (this.page === 'cameras') this.shots();
     this.key = null;
     this.fit();
   }
@@ -435,6 +524,7 @@ class NexusMaisonCard extends HTMLElement {
     if (p === 'pieces') return [label(p), this.flow((h.areas.length ? h.areas.map((a) => this.room(a)).join('') : this.noArea()) + (h.unsorted.length ? `<button class="big full" data-go="non-classes">Non classés : ${plural(h.unsorted.length, 'entité sans pièce', 'entités sans pièce')}</button>` : ''), 180)];
     if (p === 'energie') return [label(p), this.pageEnergy()];
     if (p === 'securite') return [label(p), this.pageSecurity()];
+    if (p === 'cameras') return [label(p), this.pageCameras()];
     if (p === 'batteries') return [label(p), this.pageBatteries()];
     if (p === 'reglages') return [label(p), '<div class="flow editor" data-min="9999"></div>', '<div class="p row save-bar"><strong class="g info" role="status">Aucune modification</strong><button class="big save" disabled>Enregistrer</button></div>'];
     if (p === 'non-classes') return ['Non classés', this.flow(`<p>Ces entités n’ont pas de pièce. Rattachez-les dans Home Assistant (Paramètres &gt; Appareils et services), ou ajoutez-les à une pièce dans <button data-go="reglages">Réglages</button></p>${this.tiles(h.unsorted)}`)];
@@ -451,12 +541,13 @@ class NexusMaisonCard extends HTMLElement {
   noArea() { return this.empty('Aucune pièce n’est déclarée. Créez vos étages et vos pièces dans Paramètres > Pièces, étiquettes et zones, puis rattachez-y vos appareils.'); }
 
   /* ----------------------------------------------------------------- pages */
-  lightsOn(ids) { return ids.filter((id) => this.house.items[id]?.domain === 'light' && this.st(id)?.state === 'on'); }
+  lightsOn(ids) { return ids.filter((id) => this.house.items[id]?.kind === 'lights' && this.st(id)?.state === 'on'); }
   room(a) {
-    const lights = a.ids.filter((id) => this.house.items[id]?.domain === 'light');
-    return this.B([...lights, a.temp].filter(Boolean), () => {
-      const n = this.lightsOn(lights).length, t = a.temp && this.st(a.temp);
-      return `<button data-go="piece-${esc(a.id)}" data-k="r" class="room ${n ? 'lit' : ''}" style="width:100%"><span>${esc(a.name)}</span><b>${a.temp ? (dead(t) ? '✕' : esc(this.val(a.temp))) : '–'}</b><span>${n ? plural(n, 'lampe', 'lampes') : lights.length ? 'Éteint' : 'Sans lampe'}</span></button>`;
+    const of = (k) => a.ids.filter((id) => this.house.items[id]?.kind === k), L = of('lights'), O = of('openings'), M = of('motion'), P = of('plugs');
+    return this.B([...L, ...O, ...M, ...P, a.temp].filter(Boolean), () => {
+      const on = (l) => l.filter((id) => this.st(id)?.state === 'on').length, n = on(L), o = on(O), m = on(M), p = on(P), t = a.temp && this.st(a.temp);
+      const bit = (v, ic, txt, x = '') => (v ? `<i class="${x}" title="${txt}" aria-label="${txt}">${icon(ic, 22)}<span>${v}</span></i>` : '');
+      return `<button data-go="piece-${esc(a.id)}" data-k="r" class="room ${n ? 'lit' : ''}" style="width:100%"><span class="n1">${esc(a.name)}</span><span class="n2"><span class="ic">${icon(a.icon, 20)}</span>${a.temp ? `<b>${dead(t) ? '✕' : esc(this.val(a.temp))}</b>` : ''}<span class="st">${bit(n, 'mdi:lightbulb-on', plural(n, 'lampe allumée', 'lampes allumées'))}${bit(o, 'mdi:window-open-variant', plural(o, 'ouvrant ouvert', 'ouvrants ouverts'))}${bit(m, 'mdi:run', 'mouvement', 'x')}${bit(p, 'mdi:power-plug', plural(p, 'prise en marche', 'prises en marche'), 'x')}</span></span></button>`;
     });
   }
   floorRow(f, link) {
@@ -475,20 +566,19 @@ class NexusMaisonCard extends HTMLElement {
     const h = this.house, c = this.cfg.home || {}, all = Object.keys(this._hass.states);
     const w = c.weather && this.st(c.weather) ? c.weather : all.find((id) => id.startsWith('weather.'));
     const people = arr(c.persons).length ? arr(c.persons) : all.filter((id) => id.startsWith('person.')), mine = arr(c.sensors);
-    const lights = h.areas.flatMap((a) => a.ids).filter((id) => h.items[id]?.domain === 'light');
+    const lights = h.areas.flatMap((a) => a.ids).filter((id) => h.items[id]?.kind === 'lights');
     const opens = Object.values(h.items).filter((i) => i.kind === 'openings' && !i.cat).map((i) => i.id);
-    const list = (ids) => { const n = ids.slice(0, 3).map((id) => esc(this.name(id))).join(', '); return ids.length > 3 ? `${n}…` : n; };
+    const list = (ids) => { const n = ids.slice(0, 3).map((id) => esc(this.longName(id))).join(', '); return ids.length > 3 ? `${n}…` : n; };
     return `<div class="flow home"><div class="l col">
 <section class="p" style="text-align:center;padding:16px 12px"><div class="hd clock grand" style="line-height:1"></div><p class="date" style="font-size:21px;margin-top:6px"></p></section>
 ${w ? this.B([w], () => { const s = this.st(w), k = WEATHER[s?.state] || [this.val(w), 'mdi:weather-partly-cloudy'], a = s?.attributes || {}; return `<button data-more="${esc(w)}" class="p row" style="width:100%;text-align:left;font-weight:400">${icon(k[1], 64)}<span class="g"><b class="hd" style="font-size:38px;display:block">${isNum(a.temperature) ? nb(a.temperature) + ' ' + esc(a.temperature_unit || '°C') : '–'}</b>${esc(k[0])}${isNum(a.humidity) ? `<br><span class="s">Humidité : ${nb(a.humidity, 0)} %</span>` : ''}</span></button>`; }) : ''}
 ${people.length ? `<section class="p sec"><h2>Présence</h2>${people.map((id) => this.B([id], () => { const s = this.st(id)?.state; return `<button class="line" data-more="${esc(id)}"><strong style="text-align:left;flex:0 1 auto;min-width:min-content">${esc(this.name(id))}</strong><span style="text-align:right">${s === 'home' ? '● À la maison' : s === 'not_home' ? '○ Hors de la maison' : dead(this.st(id)) ? '✕ Inconnu' : '○ ' + esc(s)}</span></button>`; })).join('')}</section>` : ''}
 ${mine.length ? `<section class="p sec"><h2>Mes capteurs</h2>${mine.map((id) => this.line(id)).join('')}</section>` : this._hass.user?.is_admin ? '<button class="big" data-go="reglages">+ Ajouter mes capteurs</button>' : ''}
-</div><div class="r col">${h.floors.length ? `<section class="plan" aria-label="Plan de la maison" style="flex:1;display:flex;flex-direction:column"><div class="roof" aria-hidden="true"></div><div class="house">${h.floors.map((f) => this.floorRow(f)).join('')}</div></section>` : this.noArea()}
-<section class="sum" aria-label="Résumé">
-${this.B(lights, () => { const n = this.lightsOn(lights); return `<button data-go="pieces" data-k="l"><h2>Lumières</h2><strong>${n.length ? plural(n.length, 'allumée', 'allumées') : 'Tout est éteint'}</strong><span class="s">${list(n) || 'Aucune lampe'}</span></button>`; })}
-${this.B(opens, () => { const n = opens.filter((id) => this.st(id)?.state === 'on'); return `<button data-go="securite" data-k="o"><h2>Ouvrants</h2><strong>${n.length ? plural(n.length, 'ouvert', 'ouverts') : opens.length ? 'Tout est fermé' : 'Aucun capteur'}</strong><span class="s">${list(n)}</span></button>`; })}
-${this.B(Object.keys(h.items), () => { const n = this.alerts(); return `<button data-go="securite" data-k="a" class="${n.length ? 'warn' : ''}"><h2>${n.length ? '⚠ ' : ''}Alertes</h2><strong>${n.length ? n.length + ' à vérifier' : '✓ Rien à signaler'}</strong><span class="s">${n.slice(0, 2).map((x) => esc(this.name(x[0]))).join(', ')}${n.length > 2 ? '…' : ''}</span></button>`; })}
-</section></div></div>`;
+</div><div class="r col">${this.flux()}<section class="chips" aria-label="Résumé">
+${this.B(lights, () => { const n = this.lightsOn(lights); return `<button data-go="pieces" data-k="l"><span class="ic ${n.length ? 'on' : ''}">${icon('mdi:lightbulb-group', 28)}</span><span>${n.length ? plural(n.length, 'allumée', 'allumées') : 'Tout est éteint'}<small>${list(n)}</small></span></button>`; })}
+${this.B(opens, () => { const n = opens.filter((id) => this.st(id)?.state === 'on'); return `<button data-go="securite" data-k="o"><span class="ic ${n.length ? 'al' : ''}">${icon(n.length ? 'mdi:window-open-variant' : 'mdi:window-closed-variant', 28)}</span><span>${n.length ? plural(n.length, 'ouvert', 'ouverts') : opens.length ? 'Tout est fermé' : 'Aucun ouvrant'}<small>${list(n)}</small></span></button>`; })}
+${this.B(Object.keys(h.items), () => { const n = this.alerts(); return `<button data-go="securite" data-k="a" class="${n.length ? 'warn' : ''}"><span class="ic ${n.length ? 'al' : ''}">${icon(n.length ? 'mdi:alert' : 'mdi:shield-check', 28)}</span><span>${n.length ? plural(n.length, 'alerte', 'alertes') : '✓ Rien à signaler'}<small>${n.slice(0, 2).map((x) => esc(this.longName(x[0]))).join(', ')}</small></span></button>`; })}
+</section>${h.floors.length ? `<section class="plan" aria-label="Plan de la maison" style="flex:1;display:flex;flex-direction:column"><div class="roof" aria-hidden="true"></div><div class="house">${h.floors.map((f) => this.floorRow(f)).join('')}</div></section>` : this.noArea()}</div></div>`;
   }
   pageFloor(f) {
     const cards = f.areas.map((a) => {
@@ -507,17 +597,31 @@ ${this.B(Object.keys(h.items), () => { const n = this.alerts(); return `<button 
   tiles(ids, area) {
     const by = {};
     ids.forEach((id) => { const d = id.split('.')[0], k = this.house.items[id]?.kind || kindOf(d, this.st(id)?.attributes?.device_class) || 'sensors'; (by[k] ||= []).push(id); });
+    const small = (id, k) => ['plugs', 'openings', 'motion', 'th'].includes(k) || (k === 'lights' && !arr(this.st(id)?.attributes?.supported_color_modes).some((m) => m !== 'onoff')) || (k === 'controls' && !/^(vacuum|lawn_mower)/.test(id));
     return Object.keys(KINDS).filter((k) => by[k]).map((k) => {
-      const html = by[k].map((id) => this.tile(id, k, area)).join('');
-      return `<h2>${KINDS[k]}</h2>${['lights', 'covers', 'climate', 'media'].includes(k) ? html : `<section class="p sec" style="padding-block:6px">${html}</section>`}`;
+      const big = by[k].filter((id) => !small(id, k)).map((id) => this.tile(id, k, area)).join(''), lil = by[k].filter((id) => small(id, k)).map((id) => this.tile(id, k, area)).join('');
+      return `<h2>${KINDS[k]}</h2>${big ? (['lights', 'covers', 'climate', 'media'].includes(k) ? big : `<section class="p sec" style="padding-block:6px">${big}</section>`) : ''}${lil ? `<div class="tiles">${lil}</div>` : ''}`;
     }).join('');
   }
-  line(id, area, text) { return this.B([id], () => `<button class="line" data-more="${esc(id)}" data-k="m"><span class="g">${esc(this.name(id, area))}</span>${text && !dead(this.st(id)) ? `<strong>${esc(text())}</strong>` : this.show(id)}</button>`); }
+  line(id, area, text) { return this.B([id], () => `<button class="line" data-more="${esc(id)}" data-k="m">${icon(this.iconOf(id), 26)}<span class="g">${esc(this.name(id, area))}</span>${text && !dead(this.st(id)) ? `<strong>${esc(text())}</strong>` : this.show(id)}</button>`); }
 
   /* --------------------------------------------------------------- tuiles */
   tile(id, kind, area) {
     const d = id.split('.')[0], T = { lights: 'tLight', plugs: 'tSwitch', covers: 'tCover', climate: 'tClimate', media: 'tMedia', security: 'tSecurity', controls: 'tControl' }[kind];
-    if (!T || !this.st(id)) return this.line(id, area);
+    if (!this.st(id)) return this.line(id, area);
+    const lit = () => this.st(id)?.state === 'on';
+    if (kind === 'th') return this.B([id], () => {
+      const s = this.st(id), v = Number(s?.state), hum = s?.attributes?.device_class === 'humidity';
+      if (dead(s) || !isNum(s.state)) return this.T(id, area, { act: 'more', state: this.val(id) });
+      const c = /F/.test(s.attributes.unit_of_measurement || '') ? (v - 32) / 1.8 : v;
+      return `<button class="t gz" data-more="${esc(id)}" data-k="t">${hum ? this.arc(v, 0, 100, '#7fb8ff') : this.arc(c, -10, 40, this.heat(c))}<b>${esc(this.val(id))}</b><span>${esc(this.name(id, area))}</span></button>`;
+    });
+    if (kind === 'openings') return this.B([id], () => this.T(id, area, { act: 'more', cls: lit() ? 'open' : '', ring: lit() ? 'al' : '', state: this.val(id) }));
+    if (kind === 'motion') return this.B([id], () => this.T(id, area, { act: 'more', cls: lit() ? 'act' : '', ring: lit() ? 'act' : '', state: this.val(id) }));
+    if (kind === 'plugs' || d === 'fan') return this.B([id], () => this.T(id, area, { act: 'tog', cls: lit() ? 'act' : '', ring: lit() ? 'act' : '', state: lit() ? '● Marche' : '○ Arrêt' }));
+    if (kind === 'lights' && !arr(this.st(id).attributes.supported_color_modes).some((m) => m !== 'onoff')) return this.B([id], () => this.T(id, area, { act: 'tog', cls: lit() ? 'lamp' : '', ring: lit() ? 'on' : '', state: lit() ? '● Allumé' : '○ Éteint' }));
+    if (kind === 'controls' && !/^(vacuum|lawn_mower)/.test(id)) return this.B([id], () => this.T(id, area, { act: 'go1', state: '▶ Lancer' }));
+    if (!T) return this.line(id, area);
     return this.B([id], () => {
       const s = this.st(id), n = `<button data-more="${esc(id)}" data-k="n" class="line g" style="border:0;font-size:20px"><strong style="text-align:left">${esc(this.name(id, area))}</strong></button>`;
       if (!s || s.state === 'unavailable') return `<div class="${['tLight', 'tCover', 'tClimate', 'tMedia'].includes(T) ? 'p ' : ''}row">${n}<span class="bad">✕ Indisponible</span></div>`;
@@ -530,7 +634,7 @@ ${this.B(Object.keys(h.items), () => { const n = this.alerts(); return `<button 
     const m = arr(s.attributes.supported_color_modes), dim = m.some((x) => x !== 'onoff'), ct = m.includes('color_temp'), rgb = m.some((x) => ['hs', 'rgb', 'xy', 'rgbw', 'rgbww'].includes(x));
     const v = s.state === 'on' && isNum(s.attributes.brightness) ? Math.max(1, Math.round(s.attributes.brightness / 2.55)) : 0;
     const sws = [...(ct || rgb ? [['chaud', 'Chaud', '#ffd9a0'], ['froid', 'Froid', '#e6f2ff']] : []), ...(rgb ? [['orange', 'Orange', '#ff9d3c'], ['bleu', 'Bleu', '#7fb2ff']] : [])];
-    return `<section class="p"><div class="row">${n}${this.sw(id, s, '● Allumé', '○ Éteint', 'lit')}</div>
+    return `<section class="p"><div class="row fit"><span class="ic ${s.state === 'on' ? 'on' : ''}">${icon(this.iconOf(id), 30)}</span>${n}${this.sw(id, s, '● Allumé', '○ Éteint', 'lit')}</div>
 ${dim ? `<label style="display:block;margin-top:6px">Luminosité : <strong class="v">${v ? v + ' %' : 'éteinte'}</strong><input type="range" min="1" max="100" value="${v || 1}" data-rng="light" data-e="${esc(id)}" data-k="b"></label>` : ''}
 ${sws.length ? `<div class="swatch">${sws.map(([k, t, c]) => `<button data-col="${k}" data-e="${esc(id)}" data-k="${k}" style="background:${c}">${t}</button>`).join('')}</div>` : ''}</section>`;
   }
@@ -538,14 +642,17 @@ ${sws.length ? `<div class="swatch">${sws.map(([k, t, c]) => `<button data-col="
     const f = s.attributes.supported_features ?? 15, pos = s.attributes.current_position, stop = d === 'valve' ? 8 : 8, set = 4;
     const txt = { open: 'Ouvert', closed: 'Fermé', opening: 'Ouverture…', closing: 'Fermeture…' }[s.state] || this.val(id);
     const b = (act, t) => `<button class="big" data-cov="${act}" data-e="${esc(id)}" data-k="${act}">${t}</button>`;
-    return `<section class="p"><div class="row">${n}<strong>${esc(txt)}${isNum(pos) ? ` <span class="v">${nb(pos, 0)} %</span>` : ''}</strong></div><div class="three">${b('open', '▲ Ouvrir')}${f & stop ? b('stop', '■ Stop') : '<span></span>'}${b('close', '▼ Fermer')}</div>
+    const shut = isNum(pos) ? 100 - Number(pos) : s.state === 'closed' ? 100 : 0;
+    return `<section class="p"><div class="row"><svg width="58" height="58" viewBox="0 0 58 58" aria-hidden="true" style="flex:none"><rect x="4" y="4" width="50" height="50" rx="4" fill="#8fd0ff"/><path d="M29 4v50M4 29h50" stroke="#fff" stroke-width="3"/>${Array.from({ length: Math.round(shut / 12.5) }, (_, i) => `<rect x="4" y="${4 + i * 6.25}" width="50" height="5" fill="#59636e"/>`).join('')}<rect x="3" y="3" width="52" height="52" rx="5" fill="none" stroke="var(--a)" stroke-width="3"/></svg>${n}<strong>${esc(txt)}${isNum(pos) ? ` <span class="v">${nb(pos, 0)} %</span>` : ''}</strong></div><div class="three">${b('open', '▲ Ouvrir')}${f & stop ? b('stop', '■ Stop') : '<span></span>'}${b('close', '▼ Fermer')}</div>
 ${f & set && isNum(pos) ? `<label>Position<input type="range" min="0" max="100" value="${Number(pos)}" data-rng="${d}" data-e="${esc(id)}" data-k="p"></label>` : ''}</section>`;
   }
   tClimate(id, s, n, d) {
     const a = s.attributes, cur = a.current_temperature ?? a.current_humidity, key = d === 'humidifier' ? 'humidity' : 'temperature', u = key === 'humidity' ? '%' : this._hass.config?.unit_system?.temperature || '°C';
     const t = this.pend?.[id]?.v ?? a[key], modes = arr(a.hvac_modes);
-    return `<section class="p"><div class="row">${n}${isNum(cur) ? `<b class="hd" style="font-size:32px">${nb(cur)} ${u}</b>` : ''}</div>
-${isNum(t) ? `<div class="row" style="margin:6px 0"><button class="big" style="width:64px;font-size:32px" data-step="-1" data-e="${esc(id)}" data-k="-" aria-label="Baisser la consigne">−</button><p class="g" style="text-align:center">Consigne<br><strong style="font-size:26px">${nb(t)} ${u}</strong></p><button class="big" style="width:64px;font-size:32px" data-step="1" data-e="${esc(id)}" data-k="+" aria-label="Monter la consigne">+</button></div>` : `<button class="big" data-more="${esc(id)}" style="width:100%;margin:6px 0">Régler</button>`}
+    const lo = Number(a.min_temp ?? a.min_humidity ?? 5), hi = Number(a.max_temp ?? a.max_humidity ?? 35), heat = ['heating', 'cooling'].includes(a.hvac_action);
+    return `<section class="p"><div class="row"><span class="ic ${heat ? 'on' : ''}">${icon(this.iconOf(id), 30)}</span>${n}</div>
+<div class="dial"><div style="position:relative;flex:none">${isNum(t) ? this.arc(Number(t), lo, hi, 'var(--lit)') : this.arc(Number(cur) || 0, lo, hi, 'var(--a)')}<div style="text-align:center;margin-top:-34px"><b class="hd" style="font-size:28px">${isNum(cur) ? nb(cur) + ' ' + u : '–'}</b><br><span class="s">${isNum(t) ? `Consigne ${nb(t)} ${u}` : 'Mesurée'}</span></div></div>
+<div class="k">${isNum(t) ? `<button class="big" style="font-size:30px" data-step="1" data-e="${esc(id)}" data-k="+" aria-label="Monter la consigne">+</button><button class="big" style="font-size:30px" data-step="-1" data-e="${esc(id)}" data-k="-" aria-label="Baisser la consigne">−</button>` : `<button class="big" data-more="${esc(id)}">Régler</button>`}</div></div>
 ${modes.length ? `<select class="big" data-mode="${esc(id)}" data-k="s" aria-label="Mode" style="width:100%">${modes.map((m) => `<option value="${esc(m)}"${m === s.state ? ' selected' : ''}>${esc(HVAC[m] || m)}</option>`).join('')}</select>` : d === 'humidifier' ? this.sw(id, s) : ''}</section>`;
   }
   tMedia(id, s, n) {
@@ -578,7 +685,38 @@ ${v !== null && a.supported_features & 4 ? `<label>Volume : <strong class="v">${
         if (k && id) (this.auto[k] ||= []).push(id);
       });
     } catch (e) { /* tableau Énergie non configuré : les capteurs se choisissent dans les réglages */ }
-    if (Object.keys(this.auto).length && this.page === 'energie') this.render();
+    if (Object.keys(this.auto).length && ['energie', 'accueil'].includes(this.page)) this.render();
+  }
+  sum(k) { const w = this.slot(k).map((id) => this.watts(id)).filter((x) => x !== null); return w.length ? w.reduce((a, b) => a + b, 0) : null; }
+  flux() {
+    const E = this.cfg.energy || {}, ids = ENERGY.flatMap(([k]) => this.slot(k));
+    if (!ids.length) return '';
+    return this.B(ids, () => {
+      const sol = this.sum('solar'), net = this.sum('grid'), grid = net === null ? null : net * (E.grid_flip ? -1 : 1), bp = this.sum('battery_power'), bat = bp === null ? null : bp * (E.battery_flip ? -1 : 1);
+      /* Conventions : réseau positif = achat, batterie positive = charge. */
+      const know = this.sum('house'), home = know ?? (grid !== null ? Math.max(0, (sol || 0) + grid - (bat || 0)) : null);
+      const lv = this.slot('battery_level').map((id) => this.st(id)).filter((s) => !dead(s) && isNum(s.state)).map((s) => Number(s.state)), pct = lv.length ? lv.slice(0, 3).map((x) => nb(x, 0)).join(' / ') + ' %' : null;
+      const N = [];
+      if (this.slot('solar').length) N.push({ k: 's', t: 'Solaire', v: sol, ic: 'mdi:solar-power', c: '#ffd45e', to: sol > 5 ? 1 : 0 });
+      if (this.slot('grid').length) N.push({ k: 'g', t: grid < -5 ? 'Injection réseau' : 'Réseau', v: grid === null ? null : Math.abs(grid), ic: 'mdi:transmission-tower', c: '#8fc2ff', to: grid > 5 ? 1 : grid < -5 ? -1 : 0 });
+      if (this.slot('battery_power').length || pct !== null) N.push({ k: 'b', t: (bat > 5 ? 'En charge' : bat < -5 ? 'Se décharge' : 'Batterie') + (bp !== null && pct ? ' · ' + pct : ''), v: bat === null ? null : Math.abs(bat), pct, ic: 'mdi:home-battery', c: '#8ce99a', to: bat > 5 ? -1 : bat < -5 ? 1 : 0 });
+      const speed = (v) => (Math.max(1.2, 7 - Math.log10(Math.max(10, v)) * 1.6)).toFixed(1);
+      const node = (x, y, q, r = 30) => `<circle cx="${x}" cy="${y}" r="${r}" fill="var(--bg)" stroke="${q.c}" stroke-width="4"/><foreignObject x="${x - 18}" y="${y - 18}" width="36" height="36" style="color:${q.c}">${icon(q.ic, 36)}</foreignObject>`;
+      const link = (d, q) => `<path class="f" d="${d}"/>${q.to ? `<path class="m" d="${d}" stroke="${q.c}" style="animation-duration:${speed(q.v)}s${q.to < 0 ? ';animation-direction:reverse' : ''}"/>` : ''}`;
+      const val = (q) => (q.v !== null ? watt(q.v) : q.pct || 'Indisponible');
+      const H = { c: 'var(--a)', ic: 'mdi:home', t: 'Maison' }, find = (k) => N.find((q) => q.k === k), s = find('s'), g = find('g'), b = find('b');
+      const label = `Énergie : ${N.map((q) => q.t + ' ' + val(q)).join(', ')}, maison ${home === null ? 'inconnue' : watt(home)}`;
+      const homeTxt = home === null ? '–' : watt(home);
+      return `<section class="p flux"><svg class="w1" viewBox="0 0 760 128" role="img" aria-label="${esc(label)}">
+${s ? link('M62 32H270Q330 32 362 46', s) : ''}${g ? link('M62 98H270Q330 98 368 68', g) : ''}${b ? link('M638 50H430', b) : ''}
+${s ? node(32, 32, s, 28) + `<text class="v" x="70" y="22">${esc(val(s))}</text><text class="l" x="70" y="56">${s.t}</text>` : ''}${g ? node(32, 98, g, 28) + `<text class="v" x="70" y="88">${esc(val(g))}</text><text class="l" x="70" y="122">${g.t}</text>` : ''}
+${node(396, 46, H, 34)}<text class="v" x="396" y="112" text-anchor="middle">${homeTxt}</text>
+${b ? node(666, 50, b, 28) + `<text class="v" x="628" y="38" text-anchor="end">${esc(val(b))}</text><text class="l" x="628" y="78" text-anchor="end">${b.t}</text>` : ''}</svg>
+<svg class="w2" viewBox="0 0 340 252" aria-hidden="true">${s ? link('M170 62V130', s) : ''}${g ? link('M70 170H130', g) : ''}${b ? link('M270 170H210', b) : ''}
+${s ? node(170, 34, s) + `<text class="v" x="210" y="32">${esc(val(s))}</text><text class="l" x="210" y="54">Solaire</text>` : ''}${node(170, 170, H, 38)}<text class="v" x="170" y="234" text-anchor="middle">${homeTxt}</text>
+${g ? node(40, 170, g) + `<text class="v" x="4" y="226" style="font-size:20px">${esc(val(g))}</text><text class="l" x="4" y="246">${g.to < 0 ? 'Injection' : 'Réseau'}</text>` : ''}${b ? node(300, 170, b) + `<text class="v" x="336" y="226" text-anchor="end" style="font-size:20px">${esc(q2(b))}</text><text class="l" x="336" y="246" text-anchor="end">${b.pct && b.v !== null ? b.pct : 'Batterie'}</text>` : ''}</svg></section>`;
+      function q2(q) { return q.v === null ? val(q) : watt(q.v); }
+    });
   }
   pageEnergy() {
     const tiles = ENERGY.filter(([k]) => this.slot(k).length).map(([k, t, ic]) => {
@@ -592,15 +730,23 @@ ${v !== null && a.supported_features & 4 ? `<label>Volume : <strong class="v">${
     });
     const used = new Set(ENERGY.flatMap(([k]) => this.slot(k)));
     const pow = Object.values(this.house.items).filter((i) => i.domain === 'sensor' && i.dc === 'power' && !used.has(i.id)).map((i) => i.id);
-    return this.flow(`${tiles.length ? tiles.join('') : this.empty('Choisissez vos capteurs de production, de consommation et de batterie : ils s’afficheront ici.', 'Choisir mes capteurs')}
+    return this.flow(`${tiles.length ? `<div class="wide">${this.flux()}</div>${tiles.join('')}` : this.empty('Choisissez vos capteurs de production, de consommation et de batterie : ils s’afficheront ici.', 'Choisir mes capteurs')}
 ${pow.length ? `<h2>Puissances les plus élevées</h2><section class="p sec">${this.B(pow, () => pow.map((id) => [id, this.watts(id)]).filter((x) => x[1] !== null).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([id, w]) => `<button class="line" data-more="${esc(id)}"><span class="g">${esc(this.name(id))}</span><strong>${nb(w, 0)} W</strong></button>`).join('') || '<p>Aucune mesure disponible.</p>')}</section>` : ''}`);
   }
+  camUrl(id) { const p = this.st(id)?.attributes?.entity_picture; return p ? p + (p.includes('?') ? '&' : '?') + 't=' + Date.now() : ''; }
+  pageCameras() {
+    const c = this.house.cameras;
+    if (!c.length) return this.flow(this.empty('Aucune caméra trouvée dans Home Assistant.'), 9999);
+    return this.flow(c.map((id) => `<button class="cam" data-more="${esc(id)}">${dead(this.st(id)) || !this.camUrl(id) ? '<span class="bad" style="margin:40px 10px">✕ Indisponible</span>' : `<img alt="" data-cam="${esc(id)}" src="${esc(this.camUrl(id))}">`}<span>${esc(this.name(id))} · toucher pour voir en direct</span></button>`).join(''), 330);
+  }
+  /* Une image toutes les 10 secondes : assez pour surveiller, sans fatiguer la tablette. */
+  shots() { clearInterval(this.eye); this.eye = setInterval(() => { if (!document.hidden) this.root.querySelectorAll('img[data-cam]').forEach((i) => { const u = this.camUrl(i.dataset.cam); if (u) i.src = u; }); }, 10000); }
   pageSecurity() {
     const h = this.house, L = Object.values(h.items).filter((i) => !i.cat), ids = (k) => L.filter((i) => i.kind === k).map((i) => i.id);
     const sec = ids('security'), op = ids('openings'), mo = ids('motion'), D = h.dangers;
     const list = (t, l, fn) => (l.length ? `<h2>${t}</h2><section class="p sec">${this.B(l, fn)}</section>` : '');
-    const rows = (l) => [...l].sort((a, b) => (this.st(b)?.state === 'on') - (this.st(a)?.state === 'on')).map((id) => `<button class="line" data-more="${esc(id)}"><span class="g">${esc(this.name(id))}</span>${this.show(id)}</button>`).join('');
-    return this.flow(`<h2>Alertes</h2><section class="p sec">${this.B(Object.keys(h.items), () => this.alerts().map(([id, t]) => `<button class="line" data-more="${esc(id)}"><span class="g">${esc(this.name(id))}</span><span class="bad">⚠ ${esc(t)}</span></button>`).join('') || '<p style="padding:12px 0">✓ Rien à signaler</p>')}</section>
+    const rows = (l) => [...l].sort((a, b) => (this.st(b)?.state === 'on') - (this.st(a)?.state === 'on')).map((id) => `<button class="line" data-more="${esc(id)}"><span class="g">${esc(this.longName(id))}</span>${this.show(id)}</button>`).join('');
+    return this.flow(`<h2>Alertes</h2><section class="p sec">${this.B(Object.keys(h.items), () => this.alerts().map(([id, t]) => `<button class="line" data-more="${esc(id)}"><span class="g">${esc(this.longName(id))}</span><span class="bad">⚠ ${esc(t)}</span></button>`).join('') || '<p style="padding:12px 0">✓ Rien à signaler</p>')}</section>
 ${sec.length ? `<h2>Serrures et alarme</h2><section class="p sec">${sec.map((id) => this.tile(id, 'security')).join('')}</section>` : ''}${list('Ouvrants', op, () => rows(op)) || '<h2>Ouvrants</h2><p class="s">Aucun capteur d’ouverture.</p>'}${list('Mouvement', mo, () => rows(mo))}${list('Détecteurs', D, () => rows(D))}`);
   }
   pageBatteries() {
@@ -610,7 +756,7 @@ ${sec.length ? `<h2>Serrures et alarme</h2><section class="p sec">${sec.map((id)
       const v = (id) => { const s = this.st(id); return dead(s) ? 1000 : isNum(s.state) ? Number(s.state) : s.state === 'on' ? 0 : 200; };
       return `${[...ids].sort((a, b) => v(a) - v(b)).map((id) => {
         const n = v(id), low = n <= 15;
-        return `<button data-more="${esc(id)}" class="full ${low ? 'warn' : ''}" style="text-align:left;font-weight:400;padding:12px"><span class="row"><span class="g">${esc(this.name(id).replace(/\s*(battery|batterie)$/i, ''))}</span>${n === 1000 ? this.show(id) : `<strong style="font-size:22px">${low ? '⚠ ' : ''}${n <= 100 && isNum(this.st(id).state) ? nb(n, 0) + ' %' : low ? 'Faible' : 'Correcte'}</strong>`}</span>${n <= 100 && isNum(this.st(id).state) ? `<span class="bar" style="display:block;margin-top:8px"><i style="width:${n}%"></i></span>` : ''}</button>`;
+        return `<button data-more="${esc(id)}" class="full ${low ? 'warn' : ''}" style="text-align:left;font-weight:400;padding:12px"><span class="row"><span class="g">${esc(this.longName(id).replace(/\s*(battery|batterie)$/i, ''))}</span>${n === 1000 ? this.show(id) : `<strong style="font-size:22px">${low ? '⚠ ' : ''}${n <= 100 && isNum(this.st(id).state) ? nb(n, 0) + ' %' : low ? 'Faible' : 'Correcte'}</strong>`}</span>${n <= 100 && isNum(this.st(id).state) ? `<span class="bar" style="display:block;margin-top:8px"><i style="width:${n}%"></i></span>` : ''}</button>`;
       }).join('')}`;
     }));
   }
@@ -640,7 +786,9 @@ ${sec.length ? `<h2>Serrures et alarme</h2><section class="p sec">${sec.map((id)
       if (d.pg) this.turn(this.pg + Number(d.pg));
       else if (d.menu) this.openMenu();
       else if (d.go) this.go(d.go);
+      else if (this.longed) this.longed = false;
       else if (d.more) this.more(d.more);
+      else if (d.go1) { const k = d.go1.split('.')[0]; this.run(d.go1, k === 'button' || k === 'input_button' ? 'press' : 'turn_on'); }
       else if (d.off) this.allOff(d.off);
       else if (d.tog) this.toggle(d.tog);
       else if (d.col) this.color(id, d.col);
@@ -650,6 +798,11 @@ ${sec.length ? `<h2>Serrures et alarme</h2><section class="p sec">${sec.map((id)
       else if (d.lock) this.lock(d.lock);
       else if (d.run) this.run(id, d.run);
     });
+    /* Appui long sur une tuile : fiche détaillée de Home Assistant. */
+    const lift = () => clearTimeout(this.press);
+    this.root.addEventListener('pointerdown', (ev) => { this.longed = false; lift(); const b = ev.target.closest?.('[data-long]'); if (b) this.press = setTimeout(() => { this.longed = true; this.more(b.dataset.long); }, 650); });
+    ['pointerup', 'pointercancel', 'pointermove'].forEach((t) => this.root.addEventListener(t, (ev) => { if (t !== 'pointermove' || Math.abs(ev.movementX) + Math.abs(ev.movementY) > 6) lift(); }));
+    this.root.addEventListener('contextmenu', (ev) => { if (ev.target.closest?.('[data-long]')) ev.preventDefault(); });
     /* Glisser le doigt tourne la page, sauf sur un curseur. */
     let from = null;
     this.root.addEventListener('touchstart', (ev) => { const t = ev.composedPath()[0]; from = ev.touches.length === 1 && t.closest && !t.closest('input,select,.veil') ? [ev.touches[0].clientX, ev.touches[0].clientY] : null; }, { passive: true });
@@ -682,11 +835,13 @@ ${sec.length ? `<h2>Serrures et alarme</h2><section class="p sec">${sec.map((id)
   allOff(fid) {
     const f = this.house.floors.find((x) => x.id === fid), on = this.lightsOn(f ? f.areas.flatMap((a) => a.ids) : []);
     if (!on.length) { this.say('Toutes les lumières sont déjà éteintes'); return; }
-    this.call('light', 'turn_off', {}, on).then((ok) => ok && this.say(`${f.name} : extinction de ${plural(on.length, 'lumière', 'lumières')}`));
+    const by = {};
+    on.forEach((id) => (by[id.split('.')[0]] ||= []).push(id));
+    Promise.all(Object.entries(by).map(([d, l]) => this.call(d, 'turn_off', {}, l))).then((ok) => ok.every(Boolean) && this.say(`${f.name} : extinction de ${plural(on.length, 'lumière', 'lumières')}`));
   }
   toggle(id) {
-    const s = this.st(id), d = id.split('.')[0], off = s?.state === 'on', go = () => this.call(d, off ? 'turn_off' : 'turn_on', {}, id);
-    if (off && d !== 'light' && this.needAsk(id)) this.ask(`Couper « ${this.name(id)} » ?`, 'Cet appareil est marqué comme important.', 'Oui, couper', go); else go();
+    const s = this.st(id), d = id.split('.')[0], off = s?.state === 'on', lamp = this.house.items[id]?.kind === 'lights', go = () => this.call(d, off ? 'turn_off' : 'turn_on', {}, id);
+    if (off && (!lamp || this.cfg.entities?.[id]?.confirm) && this.needAsk(id)) this.ask(`Couper « ${this.name(id)} » ?`, 'Cet appareil est marqué comme important.', 'Oui, couper', go); else go();
   }
   color(id, k) {
     const ct = arr(this.st(id)?.attributes?.supported_color_modes).includes('color_temp');
@@ -770,7 +925,7 @@ const FILTERS = {
   humidity: (id, a) => id.startsWith('sensor.') && a.device_class === 'humidity',
 };
 class NexusMaisonEditor extends HTMLElement {
-  constructor() { super(); this.open = new Set(['mes']); this.reg = []; }
+  constructor() { super(); this.open = new Set(['auto']); this.reg = []; }
   setConfig(c) { const same = this.c && JSON.stringify(this.c) === JSON.stringify(c); this.c = clone(c); if (!same) this.draw(); }
   set hass(h) { const first = !this.h; this.h = h; if (first) this.draw(); }
   get hass() { return this.h; }
@@ -796,8 +951,25 @@ class NexusMaisonEditor extends HTMLElement {
   }
   check(label, on, fn) { return `<label class="chk"><input type="checkbox"${on ? ' checked' : ''} ${this.A((e) => fn(e.target.checked))}><span>${label}</span></label>`; }
   btn(label, fn, extra = '') { return `<button type="button" ${this.A(() => fn())} ${extra}>${label}</button>`; }
+  async load(file) {
+    this.err = '';
+    try {
+      const { nexus_maison: v, type, ...x } = JSON.parse(await file.text());
+      if (v !== 1) throw new Error('ce n’est pas un fichier de réglages Nexus Maison');
+      this.c = { type: this.c.type, ...x };
+      const ids = [...arr(x.my_rooms).flatMap((m) => arr(m.entities)), ...Object.values(x.energy || {}).filter(Array.isArray).flat()], miss = ids.filter((i) => !this.h.states[i]);
+      this.found = `Fichier lu : ${ids.length - miss.length} entités sur ${ids.length} existent chez vous.`;
+      if (miss.length) this.found += ` Introuvables : ${esc(miss.slice(0, 8).join(', '))}${miss.length > 8 ? '…' : ''}`;
+      this.fire();
+    } catch (e) { this.err = 'Import impossible : ' + e.message; }
+    this.draw();
+  }
   toggleIn(path, id, on) { const l = arr(this.get(path)).filter((x) => x !== id); if (on) l.push(id); this.put(path, l); }
   move(list, i, by) { const l = [...list], [x] = l.splice(i, 1); l.splice(i + by, 0, x); return l; }
+  floorPick(id) {
+    const i = arr(this.c.my_rooms).findIndex((m) => m.id === id), v = this.c.my_rooms[i]?.floor || '', l = [...Object.values(this.h.floors || {}).map((f) => [f.floor_id, f.name]), ...arr(this.c.my_floors).map((f) => [f.id, f.name])];
+    return l.length ? `<label class="f">Étage<select ${this.A((e) => { this.c.my_rooms[i].floor = e.target.value || undefined; this.fire(); this.draw(); })}><option value="">Aucun</option>${l.map(([k, n]) => `<option value="${esc(k)}"${k === v ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>` : '';
+  }
   arrows(list, i, save, name) { return this.btn('▲', () => { save(this.move(list, i, -1)); this.draw(); }, `aria-label="Monter ${esc(name)}"${i ? '' : ' disabled'}`) + this.btn('▼', () => { save(this.move(list, i, 1)); this.draw(); }, `aria-label="Descendre ${esc(name)}"${i < list.length - 1 ? '' : ' disabled'}`); }
   /* Liste d'entités choisies par l'utilisateur, avec recherche. */
   list(label, path, filter = 'all', { single = false, help = '', add = 'Ajouter un capteur' } = {}) {
@@ -832,21 +1004,22 @@ ${this.picking === key ? this.picker(filter, ids, (id) => { save(single ? [id] :
     const c = this.c, house = readHouse(this.h, c), theme = THEMES[c.theme] ? c.theme : 'sobre';
     this.setAttribute('theme', theme);
     this.root.innerHTML = [
+      this.sec('auto', 'Trouver mes capteurs', () => `<p>Nexus Maison range vos entités dans les pièces d’après leur nom, crée les pièces qui manquent et propose vos capteurs d’énergie. Vérifiez, corrigez si besoin, puis enregistrez.</p>${this.btn('Trouver et ranger mes capteurs', () => { const [n, d] = autoSetup(this.h, this.c); this.c = n; this.found = d.placed + d.energy ? `${plural(d.placed, 'entité rangée', 'entités rangées')}, ${plural(d.rooms, 'pièce créée', 'pièces créées')}, ${plural(d.energy, 'capteur d’énergie trouvé', 'capteurs d’énergie trouvés')}.` : 'Rien de nouveau à ranger.'; if (d.placed + d.energy) this.fire(); this.draw(); }, 'class="big on"')}${this.found ? `<p role="status" style="margin-top:12px"><strong>✓ ${this.found}</strong></p>` : ''}<h3 style="margin-top:16px">Fichier de réglages</h3><p class="s">Pour reprendre une configuration préparée ou la copier sur un autre tableau.</p><label class="f">Importer un fichier<input type="file" accept=".json,application/json" ${this.A((e) => this.load(e.target.files[0]))}></label>${this.err ? `<p role="alert"><strong>⚠ ${esc(this.err)}</strong></p>` : ''}${this.btn('Enregistrer mes réglages dans un fichier', () => { const a = document.createElement('a'), { type, ...x } = this.c; a.href = URL.createObjectURL(new Blob([JSON.stringify({ nexus_maison: 1, ...x }, null, 2)], { type: 'application/json' })); a.download = 'nexus-maison-reglages.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); })}`),
       this.sec('mes', 'Mes capteurs sur l’accueil', () => this.list('Capteurs affichés sous la présence', ['home', 'sensors']) + this.list('Météo', ['home', 'weather'], 'weather', { single: true, add: 'Choisir la météo', help: 'Sans choix, la première météo trouvée est utilisée.' }) + this.list('Personnes', ['home', 'persons'], 'person', { add: 'Choisir une personne', help: 'Sans choix, toutes les personnes sont affichées.' })),
-      this.sec('nrj', 'Mes capteurs d’énergie', () => '<p class="s">Choisissez un ou plusieurs capteurs par ligne : leurs puissances sont additionnées. Sans choix, Nexus Maison reprend ceux du tableau Énergie de Home Assistant.</p>' + ENERGY.map(([k, t, , f]) => this.list(t, ['energy', k], f)).join('')),
+      this.sec('nrj', 'Mes capteurs d’énergie', () => '<p class="s">Choisissez un ou plusieurs capteurs par ligne : leurs puissances sont additionnées. Sans choix, Nexus Maison reprend ceux du tableau Énergie de Home Assistant.</p>' + ENERGY.map(([k, t, , f]) => this.list(t, ['energy', k], f)).join('') + this.check('Mon capteur réseau est positif quand je vends', !!c.energy?.grid_flip, (v) => this.put(['energy', 'grid_flip'], v || undefined)) + this.check('Mon capteur de batterie est positif quand elle se décharge', !!c.energy?.battery_flip, (v) => this.put(['energy', 'battery_flip'], v || undefined))),
       this.sec('pages', 'Mes pages', () => arr(c.pages).map((p, i) => this.sec('pg-' + p.id, esc(p.name || 'Ma page'), () => this.text('Nom de la page', ['pages', i, 'name']) + this.icons(['pages', i, 'icon'], 'mdi:star') + this.list('Contenu', ['pages', i, 'entities'], 'all', { add: 'Ajouter un capteur ou un appareil' }) + this.btn('Supprimer cette page', () => { this.put(['pages'], c.pages.filter((x) => x.id !== p.id)); this.draw(); }))).join('') + this.btn('+ Créer une page', () => { const id = Date.now().toString(36); this.put(['pages'], [...arr(c.pages), { id, name: 'Ma page', icon: 'mdi:star', entities: [] }]); this.open.add('pg-' + id); this.draw(); })),
       this.sec('rooms', 'Pièces', () => house.all.map((a, i) => this.sec('a-' + a.id, `${esc(a.name)}${a.hidden ? ' <span class="s">(masquée)</span>' : ''}`, () => {
-        const order = house.all.map((x) => x.id), auto = Object.values(house.items).filter((it) => it.area === a.id && !it.cat && it.kind).map((it) => it.id), hid = arr(c.hidden_entities).filter((id) => this.h.states[id] && this.where(id) === a.ha.name);
+        const order = house.all.map((x) => x.id), auto = Object.values(house.items).filter((it) => (it.area === a.id || a.ids.includes(it.id)) && !it.cat && it.kind).map((it) => it.id), hid = arr(c.hidden_entities).filter((id) => this.h.states[id] && this.where(id) === a.ha.name);
         return `<div class="it"><span class="g">Position dans les listes</span>${this.arrows(order, i, (l) => this.put(['area_order'], l), a.name)}</div>${this.check('Afficher cette pièce', !a.hidden, (v) => { this.toggleIn(['hidden_areas'], a.id, !v); this.draw(); })}${this.text('Nom affiché', ['areas', a.id, 'name'], a.ha.name)}${this.icons(['areas', a.id, 'icon'], a.ha.icon)}`
           + this.list('Capteurs ajoutés par moi', ['areas', a.id, 'add'], 'all', { help: 'Pour montrer ici une entité qui n’est pas rattachée à cette pièce.' })
           + this.list('Température principale', ['areas', a.id, 'temperature'], 'temperature', { single: true, add: 'Choisir', help: house.all[i].temp ? 'Actuelle : ' + esc(this.nm(a.temp)) : '' })
           + this.list('Humidité principale', ['areas', a.id, 'humidity'], 'humidity', { single: true, add: 'Choisir', help: a.hum ? 'Actuelle : ' + esc(this.nm(a.hum)) : '' })
-          + `<div><h3>Trouvés automatiquement</h3>${[...auto, ...hid].map((id) => this.check(`${esc(this.nm(id))} <span class="s">· ${esc(this.val(id))}</span>`, !hid.includes(id), (v) => { this.toggleIn(['hidden_entities'], id, !v); this.draw(); })).join('') || '<p class="s">Rien pour le moment.</p>'}</div>`;
-      })).join('') || '<p>Aucune pièce déclarée dans Home Assistant.</p>'),
-      this.sec('ent', 'Renommer ou protéger un appareil', () => `${this.picking === 'ent' ? this.picker('all', Object.keys(c.entities || {}), (id) => { this.c.entities = { ...this.c.entities, [id]: this.c.entities?.[id] || {} }; this.picking = null; this.open.add('e-' + id); this.draw(); }) : this.btn('+ Choisir un appareil', () => { this.picking = 'ent'; this.q = ''; this.wide = false; this.draw(); })}${Object.keys(c.entities || {}).map((id) => this.sec('e-' + id, esc(this.nm(id)), () => `<p class="s">${esc(id)}</p>` + this.text('Nom affiché', ['entities', id, 'name'], this.h.states[id]?.attributes?.friendly_name || '') + this.check('Demander confirmation avant de couper ou de lancer', c.entities[id].confirm ?? IMPORTANT.test(norm(this.nm(id) + ' ' + id)), (v) => { this.c.entities[id].confirm = v; this.fire(); }) + this.btn('Revenir aux valeurs d’origine', () => { delete this.c.entities[id]; this.fire(); this.draw(); }))).join('')}`),
+          + `<div><h3>Trouvés automatiquement</h3>${[...auto, ...hid].map((id) => this.check(`${esc(this.nm(id))} <span class="s">· ${esc(this.val(id))}</span>`, !hid.includes(id), (v) => { this.toggleIn(['hidden_entities'], id, !v); this.draw(); })).join('') || '<p class="s">Rien pour le moment.</p>'}</div>${a.mine ? this.floorPick(a.id) + this.btn('Supprimer cette pièce', () => { this.put(['my_rooms'], c.my_rooms.filter((m) => m.id !== a.id)); this.draw(); }) : ''}`;
+      })).join('') + this.btn('+ Créer une pièce', () => { const id = 'my-' + Date.now().toString(36); this.put(['my_rooms'], [...arr(c.my_rooms), { id, name: 'Ma pièce', entities: [] }]); this.open.add('a-' + id); this.draw(); })),
+      this.sec('ent', 'Renommer ou protéger un appareil', () => `${this.picking === 'ent' ? this.picker('all', Object.keys(c.entities || {}), (id) => { this.c.entities = { ...this.c.entities, [id]: this.c.entities?.[id] || {} }; this.picking = null; this.open.add('e-' + id); this.draw(); }) : this.btn('+ Choisir un appareil', () => { this.picking = 'ent'; this.q = ''; this.wide = false; this.draw(); })}${Object.keys(c.entities || {}).map((id) => this.sec('e-' + id, esc(this.nm(id)), () => `<p class="s">${esc(id)}</p>` + this.text('Nom affiché', ['entities', id, 'name'], this.h.states[id]?.attributes?.friendly_name || '') + this.check('Demander confirmation avant de couper ou de lancer', c.entities[id].confirm ?? IMPORTANT.test(norm(this.nm(id) + ' ' + id)), (v) => { this.c.entities[id].confirm = v; this.fire(); }) + (/^(switch|input_boolean)/.test(id) ? this.check('C’est une lumière', (c.entities[id].kind || house.items[id]?.kind) === 'lights', (v) => { this.c.entities[id].kind = v ? 'lights' : 'plugs'; this.fire(); }) : '') + this.icons(['entities', id, 'icon'], '') + this.btn('Revenir aux valeurs d’origine', () => { delete this.c.entities[id]; this.fire(); this.draw(); }))).join('')}`),
       this.sec('hide', 'Masquer', () => `<h3>Types d’appareils affichés</h3>${Object.entries(KINDS).map(([k, t]) => this.check(t, !arr(c.hidden_types).includes(k), (v) => this.toggleIn(['hidden_types'], k, !v))).join('')}` + this.list('Entités masquées partout', ['hidden_entities'], 'all', { add: 'Masquer une entité' })),
       this.sec('menu', 'Menu', () => { const m = menuOf(c), order = m.map((x) => x.id); return this.text('Titre du tableau', ['title'], 'Nexus Maison') + m.map((x, i) => `<div class="it"><strong class="g">${esc(x.name)}</strong>${this.arrows(order, i, (l) => this.put(['menu_order'], l), x.name)}</div>${this.sec('m-' + x.id, 'Modifier « ' + esc(x.name) + ' »', () => (x.id === 'reglages' ? '' : this.check('Afficher dans le menu', !x.hidden, (v) => this.put(['menu', x.id, 'hidden'], v ? undefined : true))) + this.text('Nom affiché', ['menu', x.id, 'name'], x.name) + this.icons(['menu', x.id, 'icon'], x.icon))}`).join(''); }),
-      this.sec('style', 'Style', () => `<div class="grid">${Object.entries(THEMES).map(([k, t]) => this.btn((k === theme ? '✓ ' : '') + t, () => { this.put(['theme'], k); this.draw(); }, `class="big ${k === theme ? 'on' : ''}" aria-pressed="${k === theme}"`)).join('')}</div>`),
+      this.sec('style', 'Style', () => `<div class="grid">${Object.entries(THEMES).map(([k, t]) => this.btn((k === theme ? '✓ ' : '') + t, () => { this.put(['theme'], k); this.draw(); }, `class="big ${k === theme ? 'on' : ''}" aria-pressed="${k === theme}"`)).join('')}</div>${this.check('Animer les flux d’énergie', c.motion !== false, (v) => this.put(['motion'], v ? undefined : false))}`),
     ].join('');
     this.results();
     this.dispatchEvent(new Event('nm-draw'));

@@ -8,8 +8,10 @@ Un tableau de bord Home Assistant qui construit tout seul les pages de votre mai
 
 ## Ce que vous obtenez
 
-- **Accueil** : heure, météo, présence, plan de la maison, lumières, ouvrants, alertes, vos capteurs.
+- **Accueil** : flux d'énergie animé, plan de la maison, météo, présence, lumières, ouvrants, alertes, vos capteurs.
 - **Étages et pièces** : lumières, prises, volets, chauffage, ouvrants, mouvement, multimédia, mesures.
+- **Tuiles à icônes** : un appui commande, un appui long ouvre le détail. Jauges de température, volets et thermostats dessinés.
+- **Caméras** : une image rafraîchie toutes les 10 secondes, un appui pour le direct.
 - **Énergie, Sécurité, Batteries** : les piles les plus faibles en premier.
 - **Mes pages** : créez une page « Piscine », « Serveur » ou « Voiture » avec les entités de votre choix.
 - **Trois styles sombres** : Sobre, Nexus HUD, Steampunk.
@@ -33,6 +35,12 @@ Dans **Paramètres > Pièces, étiquettes et zones**, créez vos étages et vos 
 
 ## Mettre ses propres capteurs
 
+Le plus rapide : **Réglages > Trouver mes capteurs > Trouver et ranger mes capteurs**. Nexus Maison range les entités sans pièce d'après leur nom, crée les pièces manquantes et propose vos capteurs d'énergie. Vérifiez, puis enregistrez. Rien n'est modifié dans Home Assistant lui-même.
+
+Vous pouvez aussi enregistrer vos réglages dans un fichier et les importer sur un autre tableau.
+
+Pour choisir à la main :
+
 Ouvrez **Réglages** dans le menu (compte administrateur), faites vos choix, puis **Enregistrer**.
 
 ![Réglages](images/reglages.png)
@@ -49,7 +57,8 @@ Ouvrez **Réglages** dans le menu (compte administrateur), faites vos choix, pui
 
 ## Bon à savoir
 
-- **Tout éteindre** n'éteint que les lumières, jamais les prises.
+- **Tout éteindre** n'éteint que les lumières. Un interrupteur dont le nom évoque une lampe (« interrupteur », « éclairage », « LED »…) compte comme une lumière ; cela se corrige dans **Renommer ou protéger un appareil**.
+- Schéma d'énergie : réseau positif = achat, batterie positive = charge. Deux cases dans **Mes capteurs d'énergie** inversent le sens.
 - Une confirmation est demandée pour les serrures, les portes de garage, les portails, les vannes, et avant de couper un appareil important. Congélateur, réfrigérateur, serveur ou box sont protégés d'office, d'après leur nom ; pour les autres, activez la protection dans les réglages.
 - Une confirmation évite les erreurs de doigt. Ce n'est pas une protection contre une personne mal intentionnée.
 - Une alerte apparaît pour une pile à 15 % ou moins, un détecteur déclenché ou un appareil indisponible.

@@ -9,6 +9,8 @@ A Home Assistant dashboard that builds your home's pages by itself, floor by flo
 ## Features
 
 - Home, floors, rooms, energy, security and battery pages, generated from your areas and floors.
+- Animated energy flow, icon tiles, gauges and cameras. Long-press a tile for details.
+- "Trouver mes capteurs" sorts unassigned entities into rooms by name and suggests energy sensors.
 - Your own pages, with any entity you like.
 - Fits every screen, from small phones to TVs; the menu moves to the bottom on phones.
 - No scrolling: whatever does not fit goes to a next page, with ◀ ▶ buttons or a swipe.
@@ -30,7 +32,7 @@ Open **Réglages** (settings) in the menu with an administrator account. You can
 
 ## Good to know
 
-- "Tout éteindre" turns off lights only, never plugs.
+- "Tout éteindre" turns off lights only. Switches whose name suggests a lamp count as lights; you can change that per device.
 - Locks, garage doors, gates, valves and important plugs ask for confirmation. Freezers, fridges, servers and routers are detected by name; protect others in the settings.
 - No token and no outside connection: fonts are bundled.
 

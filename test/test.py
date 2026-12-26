@@ -81,7 +81,8 @@ if(seen.size<els.length)out.push('jamais visible '+(els.length-seen.size));c.tur
     go('piece-salon'); ok('entité masquée ignorée', pg.get_by_text('Entité masquée').count() == 0)
     # mes propres capteurs
     go('reglages'); shot('reglages')
-    B('+ Ajouter un capteur').first.click(); pg.locator('.q').fill('salon temp'); shot('reglages-recherche'); pg.locator('.q').fill('piscine ph'); pg.locator('[data-pick="sensor.piscine_ph"]').click()
+    S = lambda t: pg.locator('summary', has_text=t).first
+    S('Trouver mes capteurs').click(); S('Mes capteurs sur').click(); wait(); B('+ Ajouter un capteur').first.click(); pg.locator('.q').fill('salon temp'); shot('reglages-recherche'); pg.locator('.q').fill('piscine ph'); pg.locator('[data-pick="sensor.piscine_ph"]').click()
     S = lambda t: pg.locator('summary', has_text=t).first
     S('Mes capteurs sur').click(); S('Mes capteurs d’énergie').click(); B('+ Ajouter un capteur').first.click()
     pg.locator('.q').fill('production'); pg.locator('[data-pick="sensor.toit_production"]').click(); pg.locator('[data-pick="sensor.abri_production"]').click(); B('Terminer').click(); shot('reglages-energie')
@@ -97,6 +98,15 @@ if(seen.size<els.length)out.push('jamais visible '+(els.length-seen.size));c.tur
     B('Piscine', exact=True).click(); wait(); ok('ma page dans le menu', pg.get_by_role('heading', name='Piscine').count() >= 1 and pg.get_by_text('7,2 pH').count() == 1)
     go('energie'); shot('perso-energie'); ok('addition kW + W', pg.get_by_text('2 760 W').count() == 1 or '2\u202f760 W' in pg.evaluate('card.shadowRoot.textContent'))
     go('piece-jardin'); ok('capteur ajouté à une pièce', pg.get_by_text('7,2 pH').count() == 1)
+    # rangement automatique, import, tuiles
+    pg.evaluate("sessionStorage.clear()"); go('reglages')
+    pg.evaluate("(()=>{const h=card._hass,s={...h.states};const a=(i,st,x)=>s[i]={entity_id:i,state:st,attributes:x};a('switch.interrupteur_salon_mur','on',{friendly_name:'Interrupteur salon mur'});a('sensor.atelier_temp','15',{friendly_name:'Température atelier',device_class:'temperature',unit_of_measurement:'°C'});a('sensor.conso_maison_totale','800',{friendly_name:'Consommation maison totale',unit_of_measurement:'W'});card.hass={...h,states:s}})()"); wait()
+    B('Trouver et ranger mes capteurs').click(); wait(); B('Enregistrer', exact=True)
+    d = pg.evaluate('card.draft'); print(d)
+    ok('range dans une pièce existante', 'switch.interrupteur_salon_mur' in d['areas']['salon']['add']); ok('crée la pièce manquante', any(m['name'] == 'Atelier' and 'sensor.atelier_temp' in m['entities'] for m in d['my_rooms'])); ok('trouve l’énergie', d['energy']['house'] == ['sensor.conso_maison_totale'] and 'sensor.toit_production' not in d['energy'].get('grid', []))
+    ok('un interrupteur mural compte comme lumière', pg.evaluate("(()=>{card.cfg=card.draft;card.page='piece-salon';card.render();return card.lightsOn(card.house.areas.find(a=>a.id=='salon').ids).includes('switch.interrupteur_salon_mur')})()"))
+    go('reglages'); pg.locator('input[type=file]').set_input_files({'name': 'x.json', 'mimeType': 'application/json', 'buffer': b'{"nexus_maison":1,"theme":"nexus","my_rooms":[{"id":"my-x","name":"Cellier","entities":["light.salon_lampe","sensor.absente"]}]}'}); wait()
+    ok('import d’un fichier', pg.evaluate("card.draft.my_rooms[0].name") == 'Cellier' and pg.get_by_text('sensor.absente').count() == 1); pg.locator('input[type=file]').set_input_files({'name': 'y.json', 'mimeType': 'application/json', 'buffer': b'{"a":1}'}); wait(); ok('refuse un mauvais fichier', pg.get_by_text('Import impossible').count() == 1)
     # garde-fous
     go('reglages'); ok('refuse d’écraser un autre tableau', pg.evaluate("(others.config={views:[]},card.save({}).then(()=>'écrit',e=>e.message))") != 'écrit')
     pg.evaluate("card._hass.user.is_admin=false;card.render()"); ok('réglages réservés aux administrateurs', pg.get_by_text('Seul un administrateur').count() == 1)
