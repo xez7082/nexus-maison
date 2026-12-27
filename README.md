@@ -2,6 +2,8 @@
 
 [![Discord](https://img.shields.io/discord/1586764429154975865?color=7289da&logo=discord&logoColor=white)](https://discord.gg/KV7V337FuM)
 
+> 💬 **Une question, une idée, un bug ?** Rejoignez le Discord Nexus : https://discord.gg/KV7V337FuM
+
 **Français** · [English](README.en.md)
 
 Un tableau de bord Home Assistant qui construit tout seul les pages de votre maison, étage par étage et pièce par pièce, et que vous complétez avec **vos propres capteurs**. Sans YAML.
